@@ -19,3 +19,19 @@ Start USB-powered on a nonconductive dry surface. No soldering or external wirin
     Felicita Parallel <------- BLE ---------+
 
 Check the exact USB connector and input requirements against manufacturer documentation.
+
+## India sourcing (checked 30 November 2026)
+
+| Item | Source | Status |
+| --- | --- | --- |
+| Waveshare 4.3C, SKU 33799 | [Hubtronics](https://hubtronics.in/esp32-s3-touch-lcd-4-3c) | Exact prototype board; listed ₹4,320 incl. GST, not a receipt |
+| 26 AWG hookup cable | [Robu red/black/green cable](https://robu.in/product/26awg-3-core-silicone-cable-multicore/) | Example source; exact prior SKU not confirmed; optional |
+| Protected 3.7 V 2000 mAh cell | [Robu NOVA 103450](https://robu.in/product/nova-103450-2000mah-3-7v-lipo-battery-pack/) | Candidate only, ₹329 listed; not the prototype's KP-523450 |
+| External switch | [Robu slide switches](https://robu.in/product-category/slide-switches/) | Optional; exact switch and rated wiring not verified |
+| microSD / USB-C / enclosure materials | Local or existing supplies | No verified order link |
+
+Prices and availability can change. Use the manufacturer [4.3C documentation](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3C) for the MX1.25 battery header and onboard charging. Do not assume wire colors or connector pin order; verify polarity and charger/cell compatibility. The prototype used a spare KP-523450 3.7 V 2000 mAh cell, connector adapted locally. No additional charge/boost board is required for the USB-only baseline. The candidate battery has a different size; do not assume it fits.
+
+## Prototype enclosure notes (not a cutting template)
+
+The previous foamboard concept uses a tilted display; the prototype enclosure used 5 mm PVC foamboard with a planned removable 3 mm front frame. The measured screen-area reference was approximately 110 × 74 mm, with a reported ~7 mm bezel. These are workshop measurements, not a certified board outline or final cut sizes. Confirm actual exterior dimensions, screw holes, USB-C access, clearance and battery separation on the physical unit before cutting. Final photographs and measured enclosure plan remain pending.

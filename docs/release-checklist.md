@@ -2,9 +2,11 @@
 
 Source imported from a private prototype snapshot. The public variant has not been built or flashed yet.
 
-- [ ] Owner confirms project licence (Apache-2.0 proposed); audit code provenance, dependencies and notices.
+- [x] Owner confirms Apache-2.0 for original project code; LICENSE added.
+- [ ] Audit code provenance (including GPL-3.0 Beanconqueror references), dependencies and notices.
 - [ ] Scan full new tree/history for credentials and personal identifiers; verify no private keys, tokens, flash dumps or sensitive data.
-- [ ] Clean CI build with no private secrets; host tests pass.
+- [x] First clean CI firmware compilation succeeded without private secrets.
+- [ ] Full host tests pass: initial run failed on missing recorded brew trace; restored a numeric-only fixture for retry.
 - [ ] Exact Waveshare 4.3C: boot, touch, display layout with fallback fonts, rotation, audio, SD, recovery.
 - [ ] New Wi-Fi setup and reconnect; verify no HTTP update/file server is listening.
 - [ ] Felicita Parallel pairing, tare, signed negative readings, live flow, reconnect; manual timer without scale.

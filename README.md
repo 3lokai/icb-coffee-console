@@ -21,4 +21,4 @@ This candidate uses LVGL's bundled Montserrat fonts, USB flashing, and optional 
 3. [Recipes and SD assets](docs/recipes.md)
 4. [Hardware validation and release checklist](docs/release-checklist.md)
 
-See [contributing](CONTRIBUTING.md) for scale support, hardware and recipes. Third-party components retain their own terms; see [third-party provenance](THIRD_PARTY.md). Project-level licensing is pending owner confirmation. Do not redistribute this candidate or treat it as licensed until the release gate is resolved.
+See [contributing](CONTRIBUTING.md) for scale support, hardware and recipes. Third-party components retain their own terms; see [third-party provenance](THIRD_PARTY.md). Original project code is licensed under Apache-2.0 (see LICENSE); third-party code and assets retain their applicable terms. Third-party provenance review and hardware validation remain release gates. Do not distribute candidate binaries as tested releases.
