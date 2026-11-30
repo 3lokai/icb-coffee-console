@@ -1,0 +1,40 @@
+{
+  "name": "DIY two pour",
+  "brewer": "Hario V60",
+  "dose": 15,
+  "target_water": 250,
+  "temperature": 92,
+  "grind": "Medium",
+  "stages": [
+    {
+      "type": "bloom",
+      "target_weight": 45,
+      "instructions": "Wet all grounds"
+    },
+    {
+      "type": "wait",
+      "duration": 35,
+      "instructions": "Wait"
+    },
+    {
+      "type": "pour",
+      "target_weight": 150,
+      "instructions": "Pour gently"
+    },
+    {
+      "type": "wait",
+      "duration": 10,
+      "instructions": "Wait"
+    },
+    {
+      "type": "pour",
+      "target_weight": 250,
+      "instructions": "Pour to target"
+    },
+    {
+      "type": "drawdown",
+      "duration": 60,
+      "instructions": "Let it drain"
+    }
+  ]
+}

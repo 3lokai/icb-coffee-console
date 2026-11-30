@@ -1,0 +1,53 @@
+# Memory settings from the official 4.3C ESP-IDF 03_lcd example.
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# Official 4.3C LVGL performance settings; local BSP enables 10-line bounce buffers.
+CONFIG_SPIRAM_FETCH_INSTRUCTIONS=y
+CONFIG_SPIRAM_RODATA=y
+CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y
+# CONFIG_ESP32S3_DATA_CACHE_LINE_32B is not set
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+# CONFIG_COMPILER_OPTIMIZATION_DEBUG is not set
+# CONFIG_COMPILER_OPTIMIZATION_SIZE is not set
+CONFIG_BSP_LCD_RGB_BUFFER_NUMS=2
+# CONFIG_LCD_RGB_RESTART_IN_VSYNC is not set
+
+# BLE (NimBLE, scan/central) for the Felicita check; host allocations in PSRAM
+# to keep internal RAM for Wi-Fi, RGB bounce buffers and LVGL.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
+
+# Asset file names on the SD card (e.g. hario-switch.bin) need long file names.
+CONFIG_FATFS_LFN_HEAP=y
+# USB-only preview; no signing key.
+
+# ICB device linking: HTTPS validates the public CA chain; QR rendered locally.
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+# TLS buffers in PSRAM: LVGL's small allocations fill internal RAM, so handshakes failed (2026-11-22).
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+CONFIG_LV_USE_QRCODE=y
+
+# LVGL allocates from the system heap (internal RAM, then 8 MB PSRAM). The built-in 64 KB
+# pool ran out once every screen existed and LV_ASSERT_MALLOC hung the UI (2026-11-22).
+CONFIG_LV_USE_CLIB_MALLOC=y
+CONFIG_LV_USE_SNAPSHOT=y
+# Internal RAM ran out (LVGL widgets via malloc took it), starving Wi-Fi sends and SD writes.
+# Plain malloc goes to PSRAM first; drivers, DMA and task stacks still ask for internal RAM explicitly.
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0
+
+CONFIG_LV_FONT_MONTSERRAT_20=y
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_FONT_MONTSERRAT_36=y
+CONFIG_LV_FONT_MONTSERRAT_48=y

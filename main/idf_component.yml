@@ -1,0 +1,6 @@
+dependencies:
+  idf: ==6.0.2
+  waveshare/esp32_s3_touch_lcd_4_3c:
+    version: ==3.0.1
+    override_path: ../components/waveshare__esp32_s3_touch_lcd_4_3c
+  espressif/cjson: ==1.7.19~2 # recipe files (main/recipe_json.c)

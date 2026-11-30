@@ -1,0 +1,13 @@
+build*/
+managed_components/
+sdkconfig
+sdkconfig.old
+secrets/
+factory-backup/
+.venv*/
+.env*
+*.pem
+*.key
+screenshots/
+.vscode/
+__pycache__/
