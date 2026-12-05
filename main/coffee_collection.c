@@ -14,7 +14,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define API "https://www.indiancoffeebeans.com/api/console/coffees"
+#define API "https://api.indiancoffeebeans.com/v1/console/coffees"
 typedef enum { MINE, SEARCH, ADD } operation_t;
 typedef struct {operation_t op; unsigned page; char query[81],id[37];} job_t;
 typedef struct {char id[37],name[121],roaster[81];} item_t;

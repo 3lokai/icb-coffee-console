@@ -18,8 +18,9 @@
 #include <stdbool.h>
 
 #define SITE "https://www.indiancoffeebeans.com"
-#define START_URL SITE "/api/console/device/start"
-#define SESSION_URL SITE "/api/console/device/session"
+#define API "https://api.indiancoffeebeans.com/v1/console"
+#define START_URL API "/device/start"
+#define SESSION_URL API "/device/session"
 #define TOKEN_LEN 65
 #define CODE_LEN 33
 typedef enum { INIT, SIGNED_OUT, STARTING, WAITING, LINKED, OFFLINE, ERROR_STATE, UNLINKING } account_state_t;
