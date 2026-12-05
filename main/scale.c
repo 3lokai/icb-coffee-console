@@ -14,6 +14,7 @@
 #include "nvs.h"
 
 #include "flow.h"
+#include "scale_protocols.h"
 
 // Felicita over BLE; protocol in docs/felicita-protocol.md. The Console owns the
 // connection (docs/adr-001-scale-topology.md). The first Felicita found by name is
@@ -72,22 +73,17 @@ static void load_remembered(void)
 static void on_frame(const uint8_t *d, uint16_t len)
 {
     if (frames < 3) ESP_LOG_BUFFER_HEX_LEVEL(TAG, d, len, ESP_LOG_DEBUG);
-    if (len != 18) return; // Beanconqueror drops other lengths too.
-    int value = 0;
-    for (int i = 3; i <= 8; ++i) {
-        if (d[i] < '0' || d[i] > '9') return;
-        value = value * 10 + (d[i] - '0');
-    }
-    if (d[2] == '-') value = -value; // Sign byte observed on hardware.
-    int64_t now = esp_timer_get_time();
-    float grams = value / 100.0f;
+    scale_sample_t sample;
+    if (!scale_proto_decode(SCALE_PROTO_FELICITA, d, len, &sample)) return;
+    const int value = sample.centigrams;
+    const int64_t now = esp_timer_get_time();
+    const float grams = value / 100.0f;
     portENTER_CRITICAL(&lock);
     ++frames;
     last_frame_us = now;
     centigrams = value;
-    unit[0] = d[9] == ' ' ? d[10] : d[9]; // Observed " g"; trim the pad.
-    unit[1] = d[9] == ' ' ? 0 : d[10];
-    battery = (d[15] - 129) * 100 / (158 - 129); // Beanconqueror's MIN/MAX_BATTERY_LEVEL.
+    memcpy(unit, sample.unit, sizeof unit);
+    battery = sample.battery_pct;
     if (tare_pending && abs(value) < 100) { // Tare landed: drop pre-tare history so flow doesn't spike.
         flow_reset(&flow);
         tare_pending = false;
@@ -315,8 +311,10 @@ esp_err_t scale_tare(void)
     portENTER_CRITICAL(&lock);
     tare_pending = true;
     portEXIT_CRITICAL(&lock);
-    static const uint8_t tare = 0x54; // 'T'
-    int rc = ble_gattc_write_flat(h, ffe1_handle, &tare, 1, NULL, NULL);
+    uint8_t tare[8];
+    size_t n = scale_proto_tare(SCALE_PROTO_FELICITA, tare, sizeof tare);
+    if (!n) return ESP_ERR_NOT_SUPPORTED;
+    int rc = ble_gattc_write_flat(h, ffe1_handle, tare, n, NULL, NULL);
     ESP_LOGI(TAG, "Tare sent: rc=%d", rc);
     return rc == 0 ? ESP_OK : ESP_FAIL;
 }
