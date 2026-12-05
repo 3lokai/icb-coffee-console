@@ -1,6 +1,6 @@
 idf_component_register(SRCS "ascii_fold.c" "assets.c" "audio.c" "battery.c" "brand.c" "brew.c" "brew_ui.c" "brew_records.c" "brewer_visuals.c" "clock.c" "connect_ui.c" "coffee_collection.c" "icb_account.c" "display_ui.c"
                             "fonts/icb_clock_180.c" "fonts/icb_title_36.c" "fonts/icb_ui_48.c" "fonts/icb_ui_28.c" "fonts/icb_small_20.c"
-                            "flow.c" "push.c" "recipe_json.c" "recipe_store.c" "recipes.c" "scale.c" "network_test.c" "main.c" "sd_test.c"
+                            "flow.c" "push.c" "recipe_json.c" "recipe_store.c" "recipes.c" "scale_protocols.c" "scale.c" "network_test.c" "main.c" "sd_test.c"
                        INCLUDE_DIRS "."
                        PRIV_REQUIRES esp_psram esp_timer spi_flash
                                      waveshare__esp32_s3_touch_lcd_4_3c fatfs sdmmc esp_driver_sdmmc

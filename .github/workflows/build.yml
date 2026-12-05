@@ -19,6 +19,7 @@ jobs:
       - name: Host tests
         shell: bash
         run: |
+          cc -std=c11 -Wall -Wextra -Werror -Imain test/scale_protocols_test.c main/scale_protocols.c -o /tmp/scale_protocols_test && /tmp/scale_protocols_test
           cc -std=c11 -Wall -Imain test/brew_test.c main/brew.c main/recipes.c main/flow.c -lm -o /tmp/brew_test && /tmp/brew_test
           cc -std=c11 -Wall -Imain test/battery_test.c main/battery.c -o /tmp/battery_test && /tmp/battery_test
           cc -std=c11 -Wall -Imain test/flow_test.c main/flow.c -lm -o /tmp/flow_test && /tmp/flow_test
