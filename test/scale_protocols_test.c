@@ -27,7 +27,37 @@ int main(void)
     uint8_t cmd[8]={0};
     assert(scale_proto_tare(SCALE_PROTO_FELICITA,cmd,0)==0);
     assert(scale_proto_tare(SCALE_PROTO_FELICITA,cmd,sizeof cmd)==1 && cmd[0]==0x54);
-    assert(scale_proto_tare(SCALE_PROTO_BOOKOO_MINI,cmd,sizeof cmd)==0);
-    puts("scale_protocols: Felicita fixture and boundary tests passed");
+    assert(scale_proto_tare(SCALE_PROTO_BOOKOO_MINI,cmd,sizeof cmd)==6);
+    const uint8_t bookoo_tare[] = {0x03,0x0a,0x01,0x00,0x00,0x08};
+    assert(memcmp(cmd,bookoo_tare,sizeof bookoo_tare)==0);
+    assert(scale_proto_tare(SCALE_PROTO_BOOKOO_ULTRA,cmd,5)==0);
+    assert(scale_proto_tare(SCALE_PROTO_BOOKOO_ULTRA,cmd,sizeof cmd)==6);
+    // SYNTHETIC packets assembled from the manufacturer's published field layout.
+    // These are not captures from a physical BOOKOO; no hardware compatibility claim.
+    uint8_t frame[20] = {0x03,0x0B,0x00,0x01,0x02,0x01,0x00,0x00,0x12,0x34,0x00,0x00,0x98,95,0,0,0,0,0,0};
+    uint8_t crc=0;
+    for(int i=0;i<19;i++)crc^=frame[i];
+    frame[19]=crc;
+    assert(scale_proto_decode(SCALE_PROTO_BOOKOO_MINI,frame,20,&s));
+    assert(s.centigrams==4660 && s.elapsed_ms==258 && s.battery_pct==95 && s.has_flow && s.flow_gps>1.51f && s.flow_gps<1.53f);
+    assert(strcmp(s.unit,"g")==0);
+    assert(scale_proto_decode(SCALE_PROTO_BOOKOO_ULTRA,frame,20,&s));
+    frame[6]=1; frame[10]=1; crc=0;for(int i=0;i<19;i++)crc^=frame[i];frame[19]=crc;
+    assert(scale_proto_decode(SCALE_PROTO_BOOKOO_ULTRA,frame,20,&s));
+    assert(s.centigrams==-4660 && s.flow_gps < -1.51f);
+    frame[10]=0xFE;crc=0;for(int i=0;i<19;i++)crc^=frame[i];frame[19]=crc;
+    assert(scale_proto_decode(SCALE_PROTO_BOOKOO_MINI,frame,20,&s) && !s.has_flow);
+    frame[13]=255;crc=0;for(int i=0;i<19;i++)crc^=frame[i];frame[19]=crc;
+    assert(scale_proto_decode(SCALE_PROTO_BOOKOO_ULTRA,frame,20,&s) && s.battery_pct==-1);
+    s.centigrams=975;
+    frame[19]^=1;assert(!scale_proto_decode(SCALE_PROTO_BOOKOO_MINI,frame,20,&s) && s.centigrams==975);
+    frame[19]^=1;assert(!scale_proto_decode(SCALE_PROTO_BOOKOO_MINI,frame,19,&s));
+    frame[1]=0x0D;crc=0;for(int i=0;i<19;i++)crc^=frame[i];frame[19]=crc;
+    assert(!scale_proto_decode(SCALE_PROTO_BOOKOO_ULTRA,frame,20,&s));
+    frame[1]=0x0B;frame[6]=0xFA;crc=0;for(int i=0;i<19;i++)crc^=frame[i];frame[19]=crc;
+    assert(!scale_proto_decode(SCALE_PROTO_BOOKOO_MINI,frame,20,&s));
+    frame[6]=0;frame[5]=0x55;crc=0;for(int i=0;i<19;i++)crc^=frame[i];frame[19]=crc;
+    assert(!scale_proto_decode(SCALE_PROTO_BOOKOO_ULTRA,frame,20,&s));
+    puts("scale_protocols: Felicita recorded and BOOKOO synthetic fixture tests passed");
     return 0;
 }
