@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdbool.h>
+#include "esp_netif.h"
 
 #define SITE "https://www.indiancoffeebeans.com"
 #define API "https://api.indiancoffeebeans.com/v1/console"
@@ -186,10 +187,19 @@ static void unlink_account(void)
     if(http==200||http==401||http==404)clear_local();
     else publish(OFFLINE,"Could not revoke online. Retry when connected.",NULL,0);
 }
+static bool have_ip(void)
+{
+    esp_netif_ip_info_t ip;
+    esp_netif_t *n=esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    return n&&esp_netif_get_ip_info(n,&ip)==ESP_OK&&ip.ip.addr;
+}
 static void worker(void *arg)
 {
     (void)arg;
     load_token();
+    // Wi-Fi gets its address ~2 s after this starts; a check before that always fails. No
+    // network within 20 s: check anyway, which shows offline and retries every minute.
+    for(int i=0;i<40&&!have_ip();++i)vTaskDelay(pdMS_TO_TICKS(500));
     if(token[0])check_session(false);
     else publish(SIGNED_OUT,"Not linked to ICB",NULL,0);
     int64_t last_check=now_ms();
