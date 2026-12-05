@@ -32,6 +32,8 @@ Check the exact USB connector and input requirements against manufacturer docume
 
 Prices and availability can change. Use the manufacturer [4.3C documentation](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3C) for the MX1.25 battery header and onboard charging. Do not assume wire colors or connector pin order; verify polarity and charger/cell compatibility. The prototype used a spare KP-523450 3.7 V 2000 mAh cell, connector adapted locally. No additional charge/boost board is required for the USB-only baseline. The candidate battery has a different size; do not assume it fits.
 
+On battery, the firmware warns once below about 3.4 V and turns itself off (deep sleep) below about 3.2 V, never during a brew or with a brew still unsaved. After charging, press RESET or switch the battery off and on. Deep sleep still drains the cell slowly through the board's charger and display supply; switch the battery off for storage. These thresholds came from one full-brightness run on the prototype and are not calibrated for other cells.
+
 ## Prototype enclosure notes (not a cutting template)
 
 The previous foamboard concept uses a tilted display; the prototype enclosure used 5 mm PVC foamboard with a planned removable 3 mm front frame. The measured screen-area reference was approximately 110 × 74 mm, with a reported ~7 mm bezel. These are workshop measurements, not a certified board outline or final cut sizes. Confirm actual exterior dimensions, screw holes, USB-C access, clearance and battery separation on the physical unit before cutting. Final photographs and measured enclosure plan remain pending.

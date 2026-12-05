@@ -27,6 +27,7 @@ static int64_t felicita_seen_us;
 static int64_t felicita_logged_us;
 static unsigned other_reports;
 static bool scanning;
+static volatile bool idle; // screen off: no scanning, the radio sleeps
 static uint8_t own_addr_type;
 static uint16_t conn = BLE_HS_CONN_HANDLE_NONE;
 static uint16_t ffe1_handle;
@@ -236,6 +237,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
 
 static void start_scan(void)
 {
+    if (idle) return; // scale_set_idle(false) restarts it
     if (ble_hs_id_infer_auto(0, &own_addr_type) != 0) {
         ESP_LOGE(TAG, "No usable BLE address");
         return;
@@ -291,6 +293,19 @@ void scale_forget(void)
     uint16_t h = conn;
     if (h != BLE_HS_CONN_HANDLE_NONE) ble_gap_terminate(h, BLE_ERR_REM_USER_CONN_TERM); // -> rescan
     ESP_LOGI(TAG, "Scale forgotten; looking for any Felicita");
+}
+
+void scale_set_idle(bool on)
+{
+    if (on == idle) return;
+    idle = on;
+    if (on && scanning) {
+        scanning = false; // before the cancel, so DISC_COMPLETE doesn't rescan
+        ble_gap_disc_cancel();
+        ESP_LOGI(TAG, "Scan paused while the screen is off");
+    } else if (!on && conn == BLE_HS_CONN_HANDLE_NONE && !scanning) {
+        start_scan();
+    }
 }
 
 esp_err_t scale_tare(void)

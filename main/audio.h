@@ -22,9 +22,3 @@ void audio_cue(cue_t cue);       // Drops the cue if the queue is full.
 void audio_set_volume(int volume); // 0-100; 0 silences cues.
 int audio_volume(void);
 
-// Opt-in local sound sensing. Only numeric levels are retained, never PCM.
-// 0=off, 1=low sensitivity, 2=medium, 3=high.
-void audio_ambient_set(int sensitivity);
-int audio_ambient_level(void);
-int audio_ambient_status(void); // 0=inactive, 1=starting, 2=ready, -1=failed
-int64_t audio_ambient_last_event_ms(void);

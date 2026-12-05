@@ -14,13 +14,20 @@ extern bool manual_timer_busy(void);
 #include "brew_ui.h"
 #include "bsp/esp32_s3_touch_lcd_4_3c.h"
 #include "esp_log.h"
+#include "esp_sleep.h"
+#include "esp_wifi.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "nvs.h"
+#include "scale.h"
 
 // Mockups: docs/mockups/screensaver.png, docs/mockups/display-settings.png.
 #define SAVER_BRIGHTNESS 25 // calibration knob: dimmed clock %
-#define BATTERY_LOW_PCT 15
+// Calibration knobs, smoothed mV on battery (2026-11-22 run, full load): 3400 left ~22 min,
+// 3200 ~9 min, the board died at ~3000. A lighter load reads higher, so these fire a bit late.
+#define BATTERY_WARN_MV 3400
+#define BATTERY_EMPTY_MV 3200
+#define ON_POWER_MV 4000
 #define OPTIONS 5
 
 static const char *TAG = "display";
@@ -28,11 +35,6 @@ static const uint8_t saver_min[OPTIONS] = {0, 1, 2, 5, 10}; // 0 = off
 static const char *const saver_map[] = {"Off", "1 min", "2 min", "5 min", "10 min", ""};
 static const uint8_t off_min[OPTIONS] = {5, 15, 30, 60, 0}; // 0 = never
 static const char *const off_map[] = {"5 min", "15 min", "30 min", "1 h", "Never", ""};
-static uint8_t sound_idx; // off until explicitly enabled and calibrated
-static const char *const sound_map[] = {"Off", "Low", "Medium", "High", ""};
-static lv_obj_t *sound_matrix, *mic_line;
-static bool sound_woken;
-static int64_t dark_since_ms;
 static uint8_t saver_idx = 3, off_idx = 1; // 5 min, then 15 min
 static uint8_t brightness = DISPLAY_BRIGHTNESS;
 static lv_obj_t *bright_slider, *volume_slider, *hours_matrix;
@@ -90,17 +92,14 @@ void display_ui_load_settings(void)
         uint8_t v;
         if (nvs_get_u8(nvs, "saver", &v) == ESP_OK && v < OPTIONS) saver_idx = v;
         if (nvs_get_u8(nvs, "off", &v) == ESP_OK && v < OPTIONS) off_idx = v;
-        if (nvs_get_u8(nvs, "sound", &v) == ESP_OK && v < 4) sound_idx = v;
         if (nvs_get_u8(nvs, "bright", &v) == ESP_OK && v >= 10 && v <= 100) brightness = v;
         if (nvs_get_u8(nvs, "volume", &v) == ESP_OK && v <= 100) audio_set_volume(v);
         if (nvs_get_u8(nvs, "h12", &v) == ESP_OK) clock_12h = v == 1;
         nvs_close(nvs);
     }
-    audio_ambient_set(sound_idx);
     bsp_display_brightness_set(brightness);
     lv_slider_set_value(bright_slider, brightness, LV_ANIM_OFF);
     lv_slider_set_value(volume_slider, audio_volume(), LV_ANIM_OFF);
-    lv_buttonmatrix_set_button_ctrl(sound_matrix, sound_idx, LV_BUTTONMATRIX_CTRL_CHECKED);
     lv_buttonmatrix_set_button_ctrl(saver_matrix, saver_idx, LV_BUTTONMATRIX_CTRL_CHECKED);
     lv_buttonmatrix_set_button_ctrl(off_matrix, off_idx, LV_BUTTONMATRIX_CTRL_CHECKED);
     if (hours_matrix) lv_buttonmatrix_set_button_ctrl(hours_matrix, clock_12h, LV_BUTTONMATRIX_CTRL_CHECKED);
@@ -114,7 +113,7 @@ static void save_settings(void)
         return;
     }
     if (nvs_set_u8(nvs, "saver", saver_idx) != ESP_OK || nvs_set_u8(nvs, "off", off_idx) != ESP_OK ||
-        nvs_set_u8(nvs, "sound", sound_idx) != ESP_OK || nvs_set_u8(nvs, "bright", brightness) != ESP_OK ||
+        nvs_set_u8(nvs, "bright", brightness) != ESP_OK ||
         nvs_set_u8(nvs, "volume", audio_volume()) != ESP_OK ||
         nvs_set_u8(nvs, "h12", clock_12h) != ESP_OK ||
         nvs_commit(nvs) != ESP_OK)
@@ -126,13 +125,6 @@ static void option_changed(lv_event_t *e)
 {
     lv_obj_t *m = lv_event_get_target(e);
     uint32_t i = lv_buttonmatrix_get_selected_button(m);
-    if (m == sound_matrix) {
-        if (i >= 4) return;
-        sound_idx = i;
-        audio_ambient_set(sound_idx);
-        save_settings();
-        return;
-    }
     if (m == hours_matrix) {
         if (i > 1) return;
         clock_12h = i == 1;
@@ -175,9 +167,9 @@ static void update_battery(void)
     if (!mv) return;
     // shortcut: >= 4000 mV can only be the charger (a full cell on battery read <= 3960 under
     // load), so a flat cell on USB still shows a %; wire CHRG to an input to know for sure.
-    bool on_power = mv >= 4000;
+    bool on_power = mv >= ON_POWER_MV;
     int pct = on_power ? 100 : battery_percent(mv);
-    lv_color_t c = lv_color_hex(pct < BATTERY_LOW_PCT ? C_ACCENT : C_MUTED);
+    lv_color_t c = lv_color_hex(mv < BATTERY_WARN_MV ? C_ACCENT : C_MUTED);
     lv_obj_set_style_border_color(battery_body, c, 0);
     lv_obj_set_style_bg_color(battery_fill, c, 0);
     lv_obj_set_style_bg_color(battery_nub, c, 0);
@@ -237,16 +229,94 @@ static void update_clock(void)
     set_text(date_label, buf);
 }
 
+// Nothing on screen needs the scale or a quick network while the saver or dark screen is up.
+static void set_idle(bool idle)
+{
+    scale_set_idle(idle);
+    esp_wifi_set_ps(idle ? WIFI_PS_MAX_MODEM : WIFI_PS_MIN_MODEM); // stays connected; pushes slower
+}
+
 static void wake(lv_event_t *e)
 {
     (void)e;
     if (state == AWAKE) return;
+    set_idle(false);
     bsp_display_brightness_set(brightness);
-    lv_screen_load(sound_woken ? home_screen : back_to);
+    lv_screen_load(back_to);
     state = AWAKE;
-    sound_woken = false;
     lv_display_trigger_activity(NULL);
     ESP_LOGI(TAG, "Awake");
+}
+
+// ---- Low battery ----
+
+static lv_obj_t *battery_card;
+
+static void close_card(lv_event_t *e)
+{
+    (void)e;
+    lv_obj_delete(battery_card);
+    battery_card = NULL;
+}
+
+// A card over every screen; with a button it can be dismissed.
+static void show_card(const char *title, const char *body, bool dismissable)
+{
+    if (battery_card) lv_obj_delete(battery_card);
+    battery_card = lv_obj_create(lv_layer_top());
+    brand_card(battery_card);
+    lv_obj_set_size(battery_card, 560, 300);
+    lv_obj_center(battery_card);
+    lv_obj_remove_flag(battery_card, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_t *l = text(battery_card, &icb_title_36, C_ACCENT);
+    lv_label_set_text(l, title);
+    lv_obj_align(l, LV_ALIGN_TOP_MID, 0, 8);
+    l = text(battery_card, &icb_small_20, C_INK);
+    lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+    lv_obj_set_width(l, 500);
+    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_text(l, body);
+    lv_obj_align(l, LV_ALIGN_TOP_MID, 0, 70);
+    if (!dismissable) return;
+    lv_obj_t *b = lv_button_create(battery_card);
+    lv_obj_set_size(b, 200, 64);
+    lv_obj_align(b, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_add_event_cb(b, close_card, LV_EVENT_CLICKED, NULL);
+    l = lv_label_create(b);
+    lv_label_set_text(l, "OK");
+    lv_obj_center(l);
+}
+
+static void power_down(lv_timer_t *t)
+{
+    (void)t;
+    ESP_LOGW(TAG, "Battery empty (%d mV): deep sleep until reset", battery_mv);
+    bsp_display_brightness_set(0);
+    esp_deep_sleep_start(); // no wake source: RESET, or battery switch off and on
+}
+
+// Warn once per discharge; at empty, sleep before the board browns out. Never mid-brew, and
+// never with a brew still to be saved (that loses data; a brown-out later is no worse).
+static void check_battery(void)
+{
+    static bool warned, shutting_down;
+    int mv = battery_mv;
+    if (!mv || shutting_down) return;
+    if (mv >= ON_POWER_MV) {
+        warned = false;
+        return;
+    }
+    if (brew_ui_busy() || manual_timer_busy()) return;
+    if (mv < BATTERY_EMPTY_MV && !brew_ui_unsaved()) { // also from the dark screen
+        shutting_down = true;
+        show_card("Battery empty", "Turning off to protect the battery. Charge it, then press RESET "
+                  "or switch the battery off and on.", false);
+        lv_timer_set_repeat_count(lv_timer_create(power_down, 10000, NULL), 1);
+    } else if (mv < BATTERY_WARN_MV && !warned && state == AWAKE) { // else on the next wake
+        warned = true;
+        show_card("Battery low", "Plug in the Console soon. It turns itself off when the battery is empty.", true);
+        audio_cue(CUE_SCALE_LOST); // the falling warning tone
+    }
 }
 
 // LVGL timer, 1 s, in the LVGL task.
@@ -256,13 +326,7 @@ static void tick(lv_timer_t *t)
 {
     (void)t;
     update_battery();
-    if (lv_screen_active() == panel) {
-        char level[80];
-        int status = audio_ambient_status();
-        if (status == 2) snprintf(level, sizeof(level), "Mic level: %d (raw) - ready", audio_ambient_level());
-        else snprintf(level, sizeof(level), "Mic: %s", status < 0 ? "unavailable - reboot to retry" : status == 1 ? "starting" : sound_idx ? "waiting" : "off");
-        set_text(mic_line, level);
-    }
+    check_battery();
     int64_t now_ms = esp_timer_get_time() / 1000;
     switch (state) {
     case AWAKE:
@@ -275,33 +339,21 @@ static void tick(lv_timer_t *t)
             lv_screen_load(saver);
             bsp_display_brightness_set(SAVER_BRIGHTNESS < brightness ? SAVER_BRIGHTNESS : brightness);
             saver_since_ms = now_ms;
-            sound_woken = false;
             state = SAVER;
+            set_idle(true);
             ESP_LOGI(TAG, "Screensaver on");
         }
         break;
     case SAVER:
         update_clock();
-        if ((sound_woken && now_ms - saver_since_ms >= 30000) ||
-            (!sound_woken && off_min[off_idx] && now_ms - saver_since_ms >= off_min[off_idx] * 60000LL)) {
+        if (off_min[off_idx] && now_ms - saver_since_ms >= off_min[off_idx] * 60000LL) {
             bsp_display_brightness_set(0);
             state = DARK;
-            dark_since_ms = now_ms;
             ESP_LOGI(TAG, "Screen off");
         }
         break;
-    case DARK: {
-        int64_t detected = audio_ambient_last_event_ms();
-        if (sound_idx && detected >= dark_since_ms + 2000 && now_ms - detected <= 3000 && now_ms - dark_since_ms >= 2000) {
-            update_clock();
-            bsp_display_brightness_set(SAVER_BRIGHTNESS < brightness ? SAVER_BRIGHTNESS : brightness);
-            saver_since_ms = now_ms;
-            sound_woken = true;
-            state = SAVER;
-            ESP_LOGI(TAG, "Clock woke on ambient sound");
-        }
+    case DARK:
         break;
-    }
     }
 }
 
@@ -440,11 +492,6 @@ static void build_panel(void)
     lv_buttonmatrix_set_button_ctrl(saver_matrix, saver_idx, LV_BUTTONMATRIX_CTRL_CHECKED);
     lv_buttonmatrix_set_button_ctrl(off_matrix, off_idx, LV_BUTTONMATRIX_CTRL_CHECKED);
 
-    sound_matrix = segments(panel, 310, "Sound wake", sound_map);
-    lv_buttonmatrix_set_button_ctrl(sound_matrix, sound_idx, LV_BUTTONMATRIX_CTRL_CHECKED);
-    mic_line = text(panel, &icb_small_20, C_MUTED);
-    lv_label_set_text(mic_line, "Mic: off");
-    lv_obj_align(mic_line, LV_ALIGN_TOP_LEFT, 24, 408);
     battery_line = text(panel, &icb_small_20, C_MUTED);
     lv_label_set_text(battery_line, "Battery: no reading yet");
     lv_obj_align(battery_line, LV_ALIGN_TOP_LEFT, 24, 444);

@@ -2,9 +2,7 @@
 
 #include <math.h>
 #include <stdint.h>
-#include <stdatomic.h>
 #include <string.h>
-#include "esp_timer.h"
 
 #include "bsp/esp32_s3_touch_lcd_4_3c.h"
 #include "esp_heap_caps.h"
@@ -38,10 +36,6 @@ static const char *TAG = "audio";
 static QueueHandle_t queue;
 static volatile int volume = 60; // ponytail: not persisted until Sprint 3 storage
 static esp_codec_dev_handle_t speaker;
-static atomic_int ambient_sensitivity, ambient_level, ambient_status;
-static atomic_bool playing;
-static portMUX_TYPE event_lock = portMUX_INITIALIZER_UNLOCKED;
-static int64_t last_sound_ms;
 static int16_t *pcm; // RATE / 2 samples: longest tone 500 ms
 
 static void play(cue_t cue)
@@ -70,105 +64,10 @@ static void audio_task(void *arg)
     cue_t cue;
     while (xQueueReceive(queue, &cue, portMAX_DELAY)) {
         if (volume > 0) {
-            atomic_store(&playing, true);
             play(cue);
             vTaskDelay(pdMS_TO_TICKS(250));
-            atomic_store(&playing, false);
         }
     }
-}
-
-// Same mono/16-bit/22050 Hz format as speaker: the BSP shares the duplex I2S bus.
-// Keep capture out of LVGL; never save or transmit samples.
-static void ambient_task(void *arg)
-{
-    (void)arg;
-    esp_codec_dev_handle_t mic = NULL;
-    static int16_t samples[512];
-    int floor = 0, streak = 0, warmup = 0, quiet = 0;
-    bool armed = true;
-    int64_t last = -10000;
-    for (;;) {
-        int sensitivity = atomic_load(&ambient_sensitivity);
-        if (!sensitivity || atomic_load(&ambient_status) < 0) {
-            streak = 0; floor = 0; warmup = 0; quiet = 0; armed = true;
-            memset(samples, 0, sizeof(samples));
-            atomic_store(&ambient_level, 0);
-            vTaskDelay(pdMS_TO_TICKS(100));
-            continue;
-        }
-        if (!mic) {
-            atomic_store(&ambient_status, 1);
-            mic = bsp_audio_codec_microphone_init();
-            esp_codec_dev_sample_info_t fmt = {.sample_rate=RATE,.channel=1,.bits_per_sample=16};
-            if (!mic || esp_codec_dev_open(mic, &fmt) != 0) {
-                atomic_store(&ambient_status, -1);
-                ESP_LOGE(TAG, "Ambient microphone unavailable");
-                continue;
-            }
-            atomic_store(&ambient_status, 2);
-        }
-        if (esp_codec_dev_read(mic, samples, sizeof(samples)) != 0) {
-            atomic_store(&ambient_status, -1);
-            ESP_LOGE(TAG, "Ambient microphone read failed");
-            continue;
-        }
-        if (atomic_load(&playing) || !atomic_load(&ambient_sensitivity)) { streak = 0; continue; }
-        int sum = 0;
-        for (unsigned i=0; i<512; ++i) sum += samples[i];
-        int mean = sum / 512, deviation = 0;
-        for (unsigned i=0; i<512; ++i) {
-            int d = samples[i] - mean;
-            deviation += d < 0 ? -d : d;
-        }
-        int level = deviation / 512;
-        atomic_store(&ambient_level, level);
-        if (warmup < 40) { // roughly one second of calibration
-            floor = warmup ? (floor * 7 + level) / 8 : level;
-            ++warmup;
-            continue;
-        }
-        const int margin[] = {0, 1000, 500, 220};
-        const int multiplier[] = {0, 5, 3, 2};
-        if (level > floor * multiplier[sensitivity] + margin[sensitivity]) {
-            if (streak < 3) ++streak;
-            quiet = 0;
-        } else {
-            streak = 0;
-            if (quiet < 22) ++quiet;
-            if (quiet >= 22) armed = true; // require about half a second of quiet to rearm
-            floor = (floor * 31 + level) / 32;
-        }
-        int64_t now = esp_timer_get_time()/1000;
-        if (armed && streak >= 3 && now - last >= 5000) {
-            armed = false;
-            portENTER_CRITICAL(&event_lock);
-            last_sound_ms = now;
-            portEXIT_CRITICAL(&event_lock);
-            last = now;
-            streak = 0;
-        }
-    }
-}
-
-void audio_ambient_set(int sensitivity)
-{
-    if (sensitivity < 0 || sensitivity > 3) return;
-    if (!sensitivity) {
-        portENTER_CRITICAL(&event_lock);
-        last_sound_ms = 0;
-        portEXIT_CRITICAL(&event_lock);
-    }
-    atomic_store(&ambient_sensitivity, sensitivity);
-}
-int audio_ambient_level(void) { return atomic_load(&ambient_level); }
-int audio_ambient_status(void) { return atomic_load(&ambient_sensitivity) ? atomic_load(&ambient_status) : 0; }
-int64_t audio_ambient_last_event_ms(void)
-{
-    portENTER_CRITICAL(&event_lock);
-    int64_t value = last_sound_ms;
-    portEXIT_CRITICAL(&event_lock);
-    return value;
 }
 
 esp_err_t audio_start(void)
@@ -176,24 +75,15 @@ esp_err_t audio_start(void)
     speaker = bsp_audio_codec_speaker_init();
     pcm = heap_caps_malloc(RATE / 2 * sizeof(*pcm), MALLOC_CAP_SPIRAM);
     if (speaker == NULL || pcm == NULL) {
-        atomic_store(&ambient_status, -1);
         return ESP_FAIL;
     }
     esp_codec_dev_sample_info_t format = {.sample_rate = RATE, .channel = 1, .bits_per_sample = 16};
     if (esp_codec_dev_open(speaker, &format) != 0) {
-        atomic_store(&ambient_status, -1);
         return ESP_FAIL;
     }
     esp_codec_dev_set_out_mute(speaker, true);
     queue = xQueueCreate(8, sizeof(cue_t));
-    if (queue == NULL || xTaskCreate(audio_task, "audio", 4096, NULL, 4, NULL) != pdPASS) {
-        atomic_store(&ambient_status, -1);
-        return ESP_ERR_NO_MEM;
-    }
-    if (xTaskCreate(ambient_task, "ambient", 4096, NULL, 3, NULL) != pdPASS) {
-        atomic_store(&ambient_status, -1);
-        ESP_LOGW(TAG, "Ambient task unavailable; speaker still usable");
-    }
+    if (queue == NULL || xTaskCreate(audio_task, "audio", 4096, NULL, 4, NULL) != pdPASS) return ESP_ERR_NO_MEM;
     return ESP_OK;
 }
 

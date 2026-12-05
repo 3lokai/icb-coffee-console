@@ -17,5 +17,7 @@ typedef struct {
 esp_err_t scale_start(void); // Needs NVS initialised.
 void scale_get(scale_state_t *out);
 esp_err_t scale_tare(void);
+// Screen off: stop looking for the scale (a live link is kept). false resumes the scan.
+void scale_set_idle(bool idle);
 void scale_forget(void); // Settings > Connections: drop the remembered scale, pair the next one
 void scale_status(char *out, size_t size); // One-line diagnostics text; logs the rate.
