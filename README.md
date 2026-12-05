@@ -16,6 +16,16 @@ A touchscreen companion for manual specialty coffee brewing.
 
 This is the ICB build: ICB brand fonts (Gambetta, Ranade), brewer pictures, screensaver images and 15 ICB recipes are included (see [third-party provenance](THIRD_PARTY.md)). A default build is unsigned, flashed over USB, with no Wi-Fi upload server. Signed release builds and the developer Wi-Fi push are described in [Wi-Fi updates](docs/ota.md); updates fetched from ICB are planned. Technical notes: [brew engine](docs/brew-engine.md), [Felicita protocol](docs/felicita-protocol.md), [hardware bring-up](docs/hardware-bringup.md), [toolchain](docs/toolchain.md).
 
+## Bluetooth scale compatibility
+
+| Scale | Status |
+| --- | --- |
+| **Felicita Parallel** | Prototype hardware-tested; public firmware still in developer preview |
+| BOOKOO Mini and Ultra, Decent / Half Decent | **Planned — not supported yet** |
+| Acaia Lunar / Pearl / Pyxis, DiFluid Microbalance, Timemore DOT / Basic 4, Varia AKU | **Research — not supported yet** |
+
+See the [full compatibility matrix and development roadmap](docs/bluetooth-scales.md) or [volunteer to test your scale](https://github.com/3lokai/icb-coffee-console/issues/9). Other BLE models must not be assumed compatible.
+
 ## Build your own
 
 1. [Hardware and BOM](docs/hardware.md)
