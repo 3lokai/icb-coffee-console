@@ -1,0 +1,58 @@
+name: Test a Bluetooth coffee scale
+description: Volunteer real-device validation for an experimental ICB Coffee Console scale driver.
+title: "Hardware test: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Thank you for helping.** This form is for physical hardware validation, not support claims.
+        Do not post BLE MAC addresses, account IDs, credentials, raw private flash dumps, or unredacted HCI logs.
+        Existing planned scales: https://github.com/3lokai/icb-coffee-console/issues/9
+  - type: input
+    id: model
+    attributes:
+      label: Exact scale make and model
+      placeholder: "BOOKOO Themis Mini (SC-MINI), for example"
+    validations:
+      required: true
+  - type: input
+    id: scale-firmware
+    attributes:
+      label: Scale firmware version
+      description: If unknown, say unknown. Different generations can use different protocols.
+    validations:
+      required: true
+  - type: input
+    id: console-revision
+    attributes:
+      label: ICB Console firmware commit or PR number
+      placeholder: "e.g. feature/bookoo-..."
+    validations:
+      required: true
+  - type: textarea
+    id: discovery
+    attributes:
+      label: Redacted BLE discovery details
+      description: Advertised model name, service UUID, notify/write characteristic UUIDs. No device addresses.
+    validations:
+      required: true
+  - type: checkboxes
+    id: tests
+    attributes:
+      label: Validation performed
+      options:
+        - label: BLE discovery and connection
+        - label: Zero and stable weight match the scale
+        - label: Negative weight after tare
+        - label: Tare command
+        - label: Flow/timer where available
+        - label: Power cycle and reconnect
+        - label: Completed a guided brew
+        - label: Disconnection falls back to Done without inventing measured weight
+  - type: textarea
+    id: observations
+    attributes:
+      label: Results, problems, and sanitized sample packets (optional)
+      description: Label raw fixtures as observed vs synthetic; provide timestamps without identities.
+    validations:
+      required: false
