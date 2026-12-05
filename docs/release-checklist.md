@@ -8,8 +8,10 @@ Source imported from a private prototype; since 2026-12-06 this repo is the only
 - [x] First clean CI firmware compilation succeeded without private secrets.
 - [x] Full host tests pass (2026-12-06: brew, battery, flow, ascii_fold, recipe JSON with all 16 recipe files).
 - [ ] Owner confirms Gambetta/Ranade bitmap redistribution terms and permission for the adapted recipes and artwork.
-- [ ] Exact Waveshare 4.3C: boot (done 2026-12-06), touch, display layout, audio, SD, recovery.
-- [ ] New Wi-Fi setup and reconnect; verify no HTTP update/file server is listening.
+- [x] Exact Waveshare 4.3C, default (unsigned) build 8877ca8 on 2026-12-06: boot, touch, display layout with ICB fonts, brewer pictures, audio beep, SD (20 recipes: 5 bundled + 15 from the card). Owner checked touch, layout, pictures and audio on the device.
+- [ ] Recovery: a deliberately failing build rolls back to the previous one (tested on the private prototype 2026-11-21, not yet from this repo).
+- [x] Default build: no HTTP update/file server listening (port 80 refused, 2026-12-06).
+- [ ] New Wi-Fi setup from scratch and reconnect (only a saved network has been tested).
 - [ ] Felicita Parallel pairing, tare, signed negative readings, live flow, reconnect; manual timer without scale.
 - [ ] Complete recipe, rate, save and confirm recent history after reboot; test absence of images and SD.
 - [ ] ICB account (on by default since 2026-12-06): verify revocation, expiry, account isolation and rate limits.
