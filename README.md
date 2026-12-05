@@ -2,7 +2,7 @@
 
 A touchscreen companion for manual specialty coffee brewing.
 
-**v0.1 developer preview — untested source candidate.** This is not yet a tested firmware release. Do not flash until the clean build and hardware checklist passes.
+**v0.1 developer preview — not a production firmware release.** A clean CI build and limited real-board USB-only checks passed on 6 December 2026; other [release gates](docs/release-checklist.md), including scale reconnect and account isolation, remain incomplete. Do not distribute or describe a build as production-tested.
 
 ## Features
 
