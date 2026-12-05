@@ -1,0 +1,84 @@
+{
+  "name": "Tetsu Kasuya 10-pour",
+  "brewer": "Hario V60",
+  "dose": 20,
+  "target_water": 300,
+  "temperature": 95,
+  "grind": "Very coarse",
+  "source": "ICB expert recipes: Tetsu Kasuya (adapted)",
+  "stages": [
+    {
+      "type": "bloom",
+      "target_weight": 30,
+      "instructions": "Bloom with 30 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 30,
+      "target_weight": 60,
+      "instructions": "Pour 30 g quickly, to 60 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 45,
+      "target_weight": 90,
+      "instructions": "Pour 30 g quickly, to 90 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 60,
+      "target_weight": 120,
+      "instructions": "Pour 30 g quickly, to 120 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 75,
+      "target_weight": 150,
+      "instructions": "Pour 30 g quickly, to 150 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 90,
+      "target_weight": 180,
+      "instructions": "Pour 30 g quickly, to 180 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 105,
+      "target_weight": 210,
+      "instructions": "Pour 30 g quickly, to 210 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 120,
+      "target_weight": 240,
+      "instructions": "Pour 30 g quickly, to 240 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 135,
+      "target_weight": 270,
+      "instructions": "Pour 30 g quickly, to 270 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 150,
+      "target_weight": 300,
+      "instructions": "Pour 30 g quickly, to 300 g"
+    },
+    {
+      "type": "drawdown",
+      "duration": 60,
+      "instructions": "Let it drain fully, then remove the dripper"
+    }
+  ]
+}

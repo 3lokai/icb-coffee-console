@@ -1,4 +1,3 @@
-#ifdef ICB_ENABLE_ACCOUNT
 #include "coffee_collection.h"
 #include "ascii_fold.h"
 #include "brand.h"
@@ -204,8 +203,3 @@ void coffee_collection_build(lv_obj_t *home)
     ready=jobs&&results&&xTaskCreate(worker,"coffee_collection",8192,NULL,3,NULL)==pdPASS;
     lv_timer_create(tick,200,NULL);
 }
-
-#else
-#include "coffee_collection.h"
-void coffee_collection_build(lv_obj_t *home) { (void)home; }
-#endif

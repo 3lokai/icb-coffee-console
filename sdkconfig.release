@@ -1,0 +1,10 @@
+# Release builds only: idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.release" build
+# Signs the app with secrets/ota_signing_key.pem (gitignored; the build fails without it). The
+# app then installs only updates signed with the same key. Never use this without the key: an
+# app built to check signatures but not signed itself aborts at boot (ESP-IDF secure_boot.c).
+# No eFuses are burned and hardware secure boot stays off, so USB flashing always works.
+CONFIG_SECURE_SIGNED_APPS_NO_SECURE_BOOT=y
+CONFIG_SECURE_SIGNED_APPS_RSA_SCHEME=y
+CONFIG_SECURE_SIGNED_ON_UPDATE_NO_SECURE_BOOT=y
+CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=y
+CONFIG_SECURE_BOOT_SIGNING_KEY="secrets/ota_signing_key.pem"

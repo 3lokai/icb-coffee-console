@@ -1,0 +1,36 @@
+{
+  "name": "Tim Wendelboe",
+  "brewer": "AeroPress",
+  "dose": 14,
+  "target_water": 200,
+  "temperature": 96,
+  "grind": "Fine",
+  "prepare": "Rinse the filter. AeroPress upright, not inverted.",
+  "source": "ICB expert recipes: Tim Wendelboe (adapted)",
+  "stages": [
+    {
+      "type": "pour",
+      "target_weight": 200,
+      "instructions": "Pour 200 g quickly"
+    },
+    {
+      "type": "action",
+      "start": "at_time",
+      "start_at": 20,
+      "instructions": "Stir 3 times back to front, fit the plunger"
+    },
+    {
+      "type": "action",
+      "start": "at_time",
+      "start_at": 60,
+      "instructions": "Plunger off, stir 3 times, plunger back on"
+    },
+    {
+      "type": "drawdown",
+      "start": "at_time",
+      "start_at": 65,
+      "duration": 25,
+      "instructions": "Press gently until 1:30"
+    }
+  ]
+}

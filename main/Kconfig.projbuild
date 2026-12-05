@@ -1,0 +1,12 @@
+menu "Coffee Console"
+
+config COFFEE_DEV_PUSH
+    bool "Developer Wi-Fi push server (firmware, SD files, screenshots, remote taps)"
+    default n
+    help
+        For your own board only; never ship it to clients. It accepts files, screenshots and
+        taps from anyone holding secrets/push_token, which is compiled into the firmware and
+        so shared by every board built with it. Also announces coffee-console.local (mDNS)
+        so scripts/push.py finds the board without its IP. Needs secrets/push_token.
+
+endmenu

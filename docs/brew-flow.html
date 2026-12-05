@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coffee Console: how a brew works</title>
+<style>
+  :root { --bg:#11161d; --panel:#18202a; --line:#2a3542; --text:#e8edf2; --dim:#93a1b0;
+          --accent:#7bd88f; --warn:#ffa94d; --bad:#ff6b6b; --btn:#2f6fdb; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  h2 { margin: 48px 0 12px; font-size: 22px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  p.lead { color: var(--dim); margin-top: 0; }
+  code { background: var(--panel); padding: 1px 6px; border-radius: 4px; font-size: 14px; }
+  .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:16px 0; }
+  .flow span { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 12px; }
+  .flow i { color:var(--dim); font-style:normal; }
+  .step { display:grid; grid-template-columns: 340px 1fr; gap:24px; margin:20px 0;
+          background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; }
+  @media (max-width: 760px) { .step { grid-template-columns: 1fr; } }
+  .step h3 { margin:0 0 8px; font-size:19px; }
+  .tag { display:inline-block; font-size:12px; text-transform:uppercase; letter-spacing:.05em;
+         color:var(--bg); background:var(--accent); border-radius:4px; padding:1px 7px; margin-left:6px; vertical-align:middle; }
+  dl { margin:0; display:grid; grid-template-columns: 120px 1fr; gap:6px 12px; }
+  dt { color:var(--dim); }
+  dd { margin:0; }
+  /* Screen mock: 800×480 scaled to 340×204 */
+  .screen { width:340px; height:204px; background:#18202a; border:3px solid #000; border-radius:8px;
+            outline:1px solid var(--line); position:relative; font-family: "Montserrat", system-ui, sans-serif;
+            text-align:center; overflow:hidden; }
+  .screen .t { position:absolute; top:10px; left:0; right:0; font-size:13px; font-weight:600; }
+  .screen .clock { position:absolute; top:6px; right:10px; font-size:19px; }
+  .screen .cancel { position:absolute; top:6px; left:6px; font-size:8px; background:var(--btn);
+                    border-radius:4px; padding:5px 6px; }
+  .screen .i { position:absolute; top:38px; left:0; right:0; font-size:11px; }
+  .screen .w { position:absolute; top:58px; left:0; right:0; font-size:21px; }
+  .screen .f { position:absolute; top:90px; left:0; right:0; font-size:11px; }
+  .screen .g { position:absolute; top:108px; left:0; right:0; font-size:11px; color:var(--warn); }
+  .screen .n { position:absolute; top:128px; left:0; right:0; font-size:11px; opacity:.7; }
+  .screen .b { position:absolute; bottom:7px; left:50%; transform:translateX(-50%); width:128px;
+               background:var(--btn); border-radius:5px; padding:9px 0; font-size:12px; }
+  .screen .pm { position:absolute; top:53px; width:46px; background:var(--btn); border-radius:5px;
+                padding:8px 0; font-size:14px; }
+  .screen .bad { color: var(--bad); }
+  table { width:100%; border-collapse:collapse; margin:12px 0; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--dim); font-weight:600; font-size:14px; }
+  .note { border-left:3px solid var(--warn); padding:8px 14px; background:var(--panel); border-radius:0 6px 6px 0; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Coffee Console: how a brew works</h1>
+<p class="lead">Sprint 2 brew engine, as on the device on 2026-10-06. Source: <code>main/brew.c</code>
+(engine), <code>main/brew_ui.c</code> (screens), <code>main/audio.c</code> (cues), <code>main/recipes.c</code>
+(recipes). Specification: <code>docs/brew-engine.md</code>.</p>
+
+<div class="flow">
+  <span>Home</span><i>→</i><span>Brew</span><i>→</i><span>Pick brewer</span><i>→</i><span>Pick recipe</span>
+  <i>→</i><span>Dose</span><i>→</i><span>Stages, in order</span><i>→</i><span>Done</span>
+</div>
+
+<p>A recipe is data: a dose, target water, temperature, grind and up to 16 stages. Each stage is one of
+five types. The same engine runs every brewer; there is no Switch- or AeroPress-specific code.
+Every recipe passes the same validator before a brew can start.</p>
+
+<h2>1. Pick a brewer, then a recipe</h2>
+<div class="step">
+  <div class="screen">
+    <div class="cancel">◀ Back</div>
+    <div class="t">Hario Switch</div>
+    <div style="position:absolute;top:44px;left:12px;right:12px;background:var(--btn);border-radius:5px;padding:12px 10px;font-size:12px;display:flex;justify-content:space-between">
+      <span>Switch hybrid</span><span>15 g : 240 g &nbsp; 93 C</span></div>
+  </div>
+  <div>
+    <h3>Brewer → recipe</h3>
+    <dl>
+      <dt>Shows</dt><dd>The brewers first (Hario Switch, Hario Neo, AeroPress, Pulsar Mini), then that brewer's recipes with dose : water and temperature.</dd>
+      <dt>Ends</dt><dd>Tapping a recipe validates it and opens the dose screen. An invalid recipe is refused and logged.</dd>
+    </dl>
+  </div>
+</div>
+
+<h2>2. Dose</h2>
+<div class="step">
+  <div class="screen">
+    <div class="cancel">Hold to cancel</div>
+    <div class="t">DOSE</div>
+    <div class="i">Set your dose. Brewer on the scale, then Continue</div>
+    <div class="pm" style="left:14px">−</div><div class="pm" style="right:14px">+</div>
+    <div class="w">15.0 g coffee</div>
+    <div class="f">Scale 376.2 g - zeroed on Continue</div>
+    <div class="n">Then: Close the Switch</div>
+    <div class="b">Continue</div>
+  </div>
+  <div>
+    <h3>Enter the dose, zero the scale</h3>
+    <dl>
+      <dt>You do</dt><dd>Set the coffee you weighed before grinding (− / +, 0.1 g per tap, hold to repeat). Put the brewer (and carafe) on the scale. Tap <b>Continue</b>.</dd>
+      <dt>Ends</dt><dd>Continue. The current scale reading becomes zero, so every target after this counts <b>water only</b>. The brew timer starts here.</dd>
+      <dt>Needs</dt><dd>A live scale. Without one, Continue is disabled: there is nothing to zero on.</dd>
+    </dl>
+  </div>
+</div>
+
+<h2>3. Stages</h2>
+<p>Stages run strictly in order. A stage starts when its <b>start condition</b> is met:</p>
+<table>
+  <tr><th>Start condition</th><th>Starts when</th><th>Screen while waiting</th></tr>
+  <tr><td>after previous <i>(default)</i></td><td>Immediately when the previous stage ends</td><td>No wait</td></tr>
+  <tr><td>at time</td><td>Brew time reaches <code>start_at</code> (e.g. 2:00)</td><td>"NEXT: …" and "At 2:00 - Open the Switch"</td></tr>
+  <tr><td>manual</td><td>You tap <b>Start</b></td><td>"NEXT: …" with a Start button</td></tr>
+</table>
+
+<div class="step">
+  <div class="screen">
+    <div class="cancel">Hold to cancel</div>
+    <div class="t">POUR 2</div><div class="clock">0:58</div>
+    <div class="i">Pour in slow circles to 250 g</div>
+    <div class="w">126.4 / 250 g</div>
+    <div class="f">7.1 g/s &nbsp;(target 5.0)</div>
+    <div class="g">↓ Slow down</div>
+    <div class="n">Next: Drawdown</div>
+  </div>
+  <div>
+    <h3>Bloom and Pour <span class="tag">weight</span></h3>
+    <dl>
+      <dt>Shows</dt><dd>Water so far / target, live flow against the target flow, "Slow down" when flow runs over target × 1.3.</dd>
+      <dt>Ends</dt><dd>Water reaches <code>target_weight</code>. Targets are <b>cumulative</b>: "pour to 250 g" means 250 g in total, not 250 g more.</dd>
+      <dt>Cues</dt><dd>Start pouring (double beep) → approaching, 10 g before (short high blip) → stop (long high tone).</dd>
+      <dt>Escape</dt><dd>If the scale is lost, a <b>Skip pour</b> button appears so the brew can go on.</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="step">
+  <div class="screen">
+    <div class="cancel">Hold to cancel</div>
+    <div class="t">Wait</div><div class="clock">0:27</div>
+    <div class="i">Let it bloom</div>
+    <div class="w">45.2 g</div>
+    <div class="f">23 s left</div>
+    <div class="n">Next: Pour to 150 g</div>
+  </div>
+  <div>
+    <h3>Wait <span class="tag">timer</span></h3>
+    <dl>
+      <dt>Shows</dt><dd>Seconds left in the stage, water so far.</dd>
+      <dt>Ends</dt><dd>After <code>duration</code> seconds, measured from when the stage started. Runs on the device clock, so it carries on without the scale or Wi-Fi.</dd>
+      <dt>Cue</dt><dd>Next stage (single beep) when it starts.</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="step">
+  <div class="screen">
+    <div class="cancel">Hold to cancel</div>
+    <div class="t">DO THIS</div><div class="clock">0:02</div>
+    <div class="i">Close the Switch</div>
+    <div class="w">0.4 g</div>
+    <div class="n">Next: Bloom to 50 g</div>
+    <div class="b">Done</div>
+  </div>
+  <div>
+    <h3>Action <span class="tag">tap</span></h3>
+    <dl>
+      <dt>Shows</dt><dd>The instruction: close/open the Switch or the Pulsar valve, stir, press.</dd>
+      <dt>Ends</dt><dd>You tap <b>Done</b>. <b>Or</b>, when the next stage is a pour that follows straight on, once water rises 3 g. Pouring proves the action was done. A 2 g bump doesn't count.</dd>
+      <dt>Cue</dt><dd>Next stage (single beep).</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="step">
+  <div class="screen">
+    <div class="cancel">Hold to cancel</div>
+    <div class="t">Drawdown</div><div class="clock">2:48</div>
+    <div class="i">Let it drain</div>
+    <div class="w">241.8 g</div>
+    <div class="f">45 / 60 s</div>
+    <div class="n">Last step</div>
+    <div class="b">Done</div>
+  </div>
+  <div>
+    <h3>Drawdown <span class="tag">tap</span></h3>
+    <dl>
+      <dt>Shows</dt><dd>Seconds so far / expected seconds. The expected time is guidance only.</dd>
+      <dt>Ends</dt><dd>You tap <b>Done</b> when it has drained. The brew timer keeps running until then, so the brew time is the real one.</dd>
+    </dl>
+  </div>
+</div>
+
+<h2>4. Done</h2>
+<div class="step">
+  <div class="screen">
+    <div class="t">DONE</div><div class="clock">3:03</div>
+    <div class="i">Enjoy your coffee</div>
+    <div class="w">241.8 g</div>
+    <div class="b">Home</div>
+  </div>
+  <div>
+    <h3>Brew complete</h3>
+    <dl>
+      <dt>Shows</dt><dd>Final brew time (frozen) and total water.</dd>
+      <dt>Cue</dt><dd>Complete (three rising tones).</dd>
+      <dt>Log</dt><dd>The brew log goes to serial: one water sample per 200 ms plus each stage's start and end. It holds 13.6 min at that rate, then halves its resolution rather than dropping the end. Sprint 4 sends it to Beanconqueror.</dd>
+    </dl>
+  </div>
+</div>
+
+<h2>Audio cues</h2>
+<p>Short tones in the 1.2–2.6 kHz range the speaker handles well. Warnings are lower, completion rises. Volume: Settings → Cue volume (0 = silent).</p>
+<table>
+  <tr><th>When</th><th>Sound</th></tr>
+  <tr><td>A bloom or pour starts</td><td>Two short beeps (2 kHz)</td></tr>
+  <tr><td>Any other stage starts</td><td>One beep (1.5 kHz)</td></tr>
+  <tr><td>10 g before a pour target</td><td>Short high blip (2.4 kHz)</td></tr>
+  <tr><td>Pour target reached: stop</td><td>Long high tone (2.6 kHz, 0.4 s)</td></tr>
+  <tr><td>Flow too high</td><td>Two low beeps (1.2 kHz); once, then again only after flow drops back below target</td></tr>
+  <tr><td>Scale lost</td><td>Falling two-tone</td></tr>
+  <tr><td>Scale back</td><td>Short blip</td></tr>
+  <tr><td>Brew complete</td><td>Three rising tones</td></tr>
+</table>
+
+<h2>When things go wrong</h2>
+<table>
+  <tr><th>Situation</th><th>What happens</th></tr>
+  <tr><td>Scale stops sending (2 s without a reading) or disconnects</td><td>"Scale lost - weight paused". Weight and flow freeze, nothing is logged, no pour can progress. Waits keep running. A Skip pour button appears.</td></tr>
+  <tr><td>Scale comes back</td><td>The brew carries on with live readings. If the scale was switched off and on, its zero has moved, so the water figure is wrong; skip the pours by tapping.</td></tr>
+  <tr><td>Brewer lifted off the scale</td><td>Water drops below target, so nothing advances until it's back.</td></tr>
+  <tr><td>Wi-Fi drops</td><td>Nothing changes. The brew needs no network: timing, scale, screen and cues are all on the device.</td></tr>
+  <tr><td>Clock changes (NTP sync)</td><td>Nothing changes. Brew timing uses the device's monotonic clock only.</td></tr>
+  <tr><td>Cancel</td><td>Hold <b>Hold to cancel</b> (top left). A tap does nothing, so it can't happen by accident.</td></tr>
+</table>
+
+<p class="note">Status (2026-10-06): one full real brew on hardware (Hario Switch) is recorded in
+<code>test/traces/</code> and replayed by the host tests. Still to check on hardware: a brew with Wi-Fi off, scale
+loss and reconnect mid-pour, and how the cues sound.</p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "name": "Classic inverted",
+  "brewer": "AeroPress",
+  "dose": 15,
+  "target_water": 250,
+  "temperature": 90,
+  "grind": "Medium-fine",
+  "prepare": "Plunger just inside the chamber, stand it inverted, add the coffee.",
+  "source": "ICB expert recipes: classic inverted (ICB)",
+  "stages": [
+    {
+      "type": "bloom",
+      "target_weight": 50,
+      "instructions": "Pour 50 g and stir gently"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 30,
+      "target_weight": 250,
+      "instructions": "Fill to 250 g and stir again"
+    },
+    {
+      "type": "action",
+      "start": "at_time",
+      "start_at": 90,
+      "instructions": "Fit the rinsed filter and cap"
+    },
+    {
+      "type": "drawdown",
+      "start": "at_time",
+      "start_at": 120,
+      "duration": 30,
+      "instructions": "Flip onto the mug, press slowly for 30 s"
+    }
+  ]
+}

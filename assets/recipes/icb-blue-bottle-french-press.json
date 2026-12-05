@@ -1,0 +1,37 @@
+{
+  "name": "Blue Bottle",
+  "brewer": "French Press",
+  "dose": 30,
+  "target_water": 350,
+  "temperature": 96,
+  "grind": "Coarse",
+  "prepare": "Warm the press with hot water, discard it, add the coffee.",
+  "source": "ICB expert recipes: Blue Bottle (adapted)",
+  "stages": [
+    {
+      "type": "bloom",
+      "target_weight": 60,
+      "instructions": "Just wet the grounds and let them bloom"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 30,
+      "target_weight": 350,
+      "instructions": "Add the rest briskly to 350 g"
+    },
+    {
+      "type": "action",
+      "start": "at_time",
+      "start_at": 45,
+      "instructions": "Lid on, plunger up, to keep the heat in"
+    },
+    {
+      "type": "drawdown",
+      "start": "at_time",
+      "start_at": 240,
+      "duration": 20,
+      "instructions": "Press slowly, about 20 s, and serve"
+    }
+  ]
+}

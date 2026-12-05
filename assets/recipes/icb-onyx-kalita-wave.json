@@ -1,0 +1,56 @@
+{
+  "name": "Onyx",
+  "brewer": "Kalita Wave",
+  "dose": 25,
+  "target_water": 400,
+  "temperature": 93,
+  "grind": "Medium-fine",
+  "source": "ICB expert recipes: Onyx Coffee Lab (by)",
+  "stages": [
+    {
+      "type": "bloom",
+      "target_weight": 50,
+      "instructions": "Bloom with 50 g, wet all the grounds"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 30,
+      "target_weight": 160,
+      "instructions": "Heavy spiral pour to 160 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 45,
+      "target_weight": 220,
+      "instructions": "Spiral pour to 220 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 65,
+      "target_weight": 280,
+      "instructions": "Spiral pour to 280 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 90,
+      "target_weight": 340,
+      "instructions": "Spiral pour to 340 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 120,
+      "target_weight": 400,
+      "instructions": "Final spiral pour to 400 g"
+    },
+    {
+      "type": "drawdown",
+      "duration": 90,
+      "instructions": "Let it drain until about 3:30"
+    }
+  ]
+}

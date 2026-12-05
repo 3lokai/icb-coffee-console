@@ -1,0 +1,44 @@
+{
+  "name": "Hoffmann",
+  "brewer": "Chemex",
+  "dose": 30,
+  "target_water": 500,
+  "temperature": 95,
+  "grind": "Medium-coarse",
+  "prepare": "Rinse the Chemex filter well and discard the rinse water.",
+  "source": "ICB expert recipes: James Hoffmann (adapted)",
+  "stages": [
+    {
+      "type": "bloom",
+      "target_weight": 60,
+      "instructions": "Bloom with 60 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 45,
+      "target_weight": 300,
+      "target_flow": 8,
+      "instructions": "Pour to 300 g within 30 s"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 75,
+      "target_weight": 500,
+      "target_flow": 6.7,
+      "instructions": "Pour to 500 g within 30 s"
+    },
+    {
+      "type": "action",
+      "start": "at_time",
+      "start_at": 105,
+      "instructions": "Stir once each way, swirl, let it draw down"
+    },
+    {
+      "type": "drawdown",
+      "duration": 165,
+      "instructions": "Let it drain; done around 4:30"
+    }
+  ]
+}

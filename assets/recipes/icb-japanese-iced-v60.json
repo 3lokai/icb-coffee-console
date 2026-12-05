@@ -1,0 +1,33 @@
+{
+  "name": "Japanese iced",
+  "brewer": "Hario V60",
+  "dose": 20,
+  "target_water": 150,
+  "temperature": 95,
+  "grind": "Fine",
+  "prepare": "Put 150 g of ice in the carafe before Continue, so it isn't counted. Rinse the filter separately.",
+  "source": "ICB expert recipes: flash brew (ICB)",
+  "stages": [
+    {
+      "type": "bloom",
+      "target_weight": 60,
+      "instructions": "Bloom with 60 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 45,
+      "target_weight": 150,
+      "instructions": "Pour to 150 g in steady circles"
+    },
+    {
+      "type": "drawdown",
+      "duration": 75,
+      "instructions": "Let it drain over the ice"
+    },
+    {
+      "type": "action",
+      "instructions": "Remove the dripper, swirl hard to chill, serve"
+    }
+  ]
+}

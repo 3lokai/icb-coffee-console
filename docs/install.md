@@ -11,7 +11,7 @@ idf.py set-target esp32s3
 idf.py build
 ```
 
-No Wi-Fi credentials, signing key or ICB login required. Do not reuse a signed sdkconfig from another project. Keep generated files out of Git.
+No Wi-Fi credentials, signing key or ICB login required: the default build is unsigned and has no Wi-Fi upload server. Signed release builds need a private key; see [Wi-Fi updates](ota.md). Keep generated files out of Git.
 
 ## Flash after build validation
 
@@ -25,4 +25,4 @@ idf.py -p PORT flash monitor
 
 4. Exit monitor with Ctrl+]. Confirm display, touch, audio, SD, Wi-Fi and scale in Settings. Follow the hardware checklist.
 
-For recovery use the [official Waveshare repository](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4.3C). No tested prebuilt firmware yet. CI artifacts, if available, are untested development binaries. The candidate has no Wi-Fi update server; USB is the recovery path. RTC uses IST by default; timezone selection pending.
+For recovery use the [official Waveshare repository](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4.3C). No tested prebuilt firmware yet. CI artifacts, if available, are untested development binaries. A default build has no Wi-Fi update server; USB is the recovery path. If new firmware fails to start, the bootloader returns to the previous one. RTC uses IST by default; timezone selection pending.

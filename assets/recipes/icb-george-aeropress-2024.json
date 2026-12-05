@@ -1,0 +1,44 @@
+{
+  "name": "George's 2024 champion",
+  "brewer": "AeroPress",
+  "dose": 18,
+  "target_water": 100,
+  "temperature": 96,
+  "grind": "Medium",
+  "prepare": "AeroPress inverted at the 4th mark; rinse the filter.",
+  "source": "ICB expert recipes: George Stanica (adapted)",
+  "stages": [
+    {
+      "type": "pour",
+      "target_weight": 50,
+      "instructions": "Pour 50 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 30,
+      "target_weight": 100,
+      "instructions": "Pour a second 50 g, to 100 g"
+    },
+    {
+      "type": "action",
+      "instructions": "Stir north, south, east, west for 10 s"
+    },
+    {
+      "type": "action",
+      "start": "at_time",
+      "start_at": 80,
+      "instructions": "Fit the cap and gently push out the air"
+    },
+    {
+      "type": "action",
+      "start": "at_time",
+      "start_at": 95,
+      "instructions": "Swirl, flip and press for 30 to 40 s"
+    },
+    {
+      "type": "action",
+      "instructions": "Add warm water to 130-135 g, then 20-30 g cool water"
+    }
+  ]
+}

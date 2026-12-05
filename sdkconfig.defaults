@@ -30,7 +30,10 @@ CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
 
 # Asset file names on the SD card (e.g. hario-switch.bin) need long file names.
 CONFIG_FATFS_LFN_HEAP=y
-# USB-only preview; no signing key.
+# Updates (docs/ota.md): a new app that doesn't confirm itself rolls back. Builds are unsigned by
+# default (DIY, CI). Release builds for boards that get ICB updates add sdkconfig.release, which
+# signs with the private key in secrets/ and makes the app accept only updates signed with it.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 
 # ICB device linking: HTTPS validates the public CA chain; QR rendered locally.
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
@@ -49,8 +52,3 @@ CONFIG_LV_USE_SNAPSHOT=y
 # Plain malloc goes to PSRAM first; drivers, DMA and task stacks still ask for internal RAM explicitly.
 CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0
-
-CONFIG_LV_FONT_MONTSERRAT_20=y
-CONFIG_LV_FONT_MONTSERRAT_28=y
-CONFIG_LV_FONT_MONTSERRAT_36=y
-CONFIG_LV_FONT_MONTSERRAT_48=y

@@ -1,4 +1,3 @@
-#ifdef ICB_ENABLE_ACCOUNT
 #include "icb_account.h"
 #include "brand.h"
 #include "brew_ui.h"
@@ -304,9 +303,3 @@ void icb_account_start(void)
     if(commands&&xTaskCreate(worker,"icb_account",8192,NULL,3,NULL)==pdPASS)worker_ready=true;
     else publish(ERROR_STATE,"Account worker unavailable. Restart device.",NULL,0);
 }
-
-#else
-#include "icb_account.h"
-void icb_account_build(lv_obj_t *connections) { (void)connections; }
-void icb_account_start(void) {}
-#endif

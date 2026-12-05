@@ -9,10 +9,12 @@ A touchscreen companion for manual specialty coffee brewing.
 - Guided recipes, live weight and flow rate with a compatible BLE scale.
 - Manual brewing timer, audio cues, local brew records and ratings.
 - Wi-Fi setup, screen settings, SD recipes and RTC clock.
+- ICB account link (QR code) and your ICB coffee collection.
+- Battery indicator, low-battery warning and automatic shut-off before the cell runs flat.
 - Target: Waveshare ESP32-S3-Touch-LCD-4.3C (800×480 capacitive touch, 16 MB flash, 8 MB PSRAM). Not the 4.3B or similar boards.
 - Felicita Parallel is the prototype's tested BLE scale. Other scales are not yet supported; disconnect phone apps before pairing.
 
-This candidate uses LVGL's bundled Montserrat fonts, USB flashing, and optional user-provided images. The original private artwork, development notes, history, and factory dumps are not included. ICB account/catalogue integration is experimental and disabled by default. The Wi-Fi firmware/file upload server is disabled.
+This is the ICB build: ICB brand fonts (Gambetta, Ranade), brewer pictures, screensaver images and 15 ICB recipes are included (see [third-party provenance](THIRD_PARTY.md)). A default build is unsigned, flashed over USB, with no Wi-Fi upload server. Signed release builds and the developer Wi-Fi push are described in [Wi-Fi updates](docs/ota.md); updates fetched from ICB are planned. Technical notes: [brew engine](docs/brew-engine.md), [Felicita protocol](docs/felicita-protocol.md), [hardware bring-up](docs/hardware-bringup.md), [toolchain](docs/toolchain.md).
 
 ## Build your own
 

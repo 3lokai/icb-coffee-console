@@ -1,0 +1,36 @@
+{
+  "name": "Intelligentsia",
+  "brewer": "Hario V60",
+  "dose": 26,
+  "target_water": 468,
+  "temperature": 95,
+  "grind": "Fine",
+  "prepare": "Rinse the filter well and discard the rinse water.",
+  "source": "ICB expert recipes: Intelligentsia (adapted)",
+  "stages": [
+    {
+      "type": "bloom",
+      "target_weight": 78,
+      "instructions": "Bloom with 78 g in slow clockwise circles"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 30,
+      "target_weight": 273,
+      "instructions": "Concentric circles to 273 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 120,
+      "target_weight": 468,
+      "instructions": "Keep pouring to 468 g"
+    },
+    {
+      "type": "drawdown",
+      "duration": 90,
+      "instructions": "Let it drain; done around 4:00"
+    }
+  ]
+}

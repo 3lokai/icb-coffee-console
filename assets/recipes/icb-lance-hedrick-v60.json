@@ -1,0 +1,36 @@
+{
+  "name": "Lance Hedrick",
+  "brewer": "Hario V60",
+  "dose": 15,
+  "target_water": 250,
+  "temperature": 95,
+  "grind": "Medium-fine",
+  "prepare": "Make a small divot in the centre of the coffee bed.",
+  "source": "ICB expert recipes: Lance Hedrick (adapted)",
+  "stages": [
+    {
+      "type": "bloom",
+      "target_weight": 45,
+      "instructions": "Bloom with 45 g"
+    },
+    {
+      "type": "action",
+      "start": "at_time",
+      "start_at": 10,
+      "instructions": "Stir the slurry hard so every ground is wet"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 60,
+      "target_weight": 250,
+      "target_flow": 7,
+      "instructions": "One steady pour in the centre to 250 g"
+    },
+    {
+      "type": "drawdown",
+      "duration": 90,
+      "instructions": "Let it drain; done by 2:30 to 3:00"
+    }
+  ]
+}

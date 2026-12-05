@@ -20,6 +20,7 @@
 #include "esp_ota_ops.h"
 #include "esp_timer.h"
 #include "esp_heap_caps.h"
+#include "mdns.h"
 #include "lvgl_private.h" // lv_obj_get_ext_draw_size, to place top-layer snapshots
 
 extern bool manual_timer_busy(void);
@@ -397,9 +398,12 @@ static esp_err_t restart_post(httpd_req_t *req)
 void push_start(void)
 {
 #ifndef PUSH_TOKEN
-    ESP_LOGW(TAG, "Built without secrets/push_token: Wi-Fi updates are off");
+    ESP_LOGI(TAG, "Developer push server not built in (CONFIG_COFFEE_DEV_PUSH)");
     return;
 #endif
+    // coffee-console.local: push.py finds the board when the router hands it a new IP.
+    if (mdns_init() != ESP_OK || mdns_hostname_set("coffee-console") != ESP_OK)
+        ESP_LOGW(TAG, "mDNS failed; reach the board by its IP");
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.stack_size = 8192;
     config.max_uri_handlers = 12; // 8 in use; the default is exactly 8

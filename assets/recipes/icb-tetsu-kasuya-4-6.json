@@ -1,0 +1,49 @@
+{
+  "name": "Tetsu Kasuya 4:6",
+  "brewer": "Hario V60",
+  "dose": 20,
+  "target_water": 300,
+  "temperature": 92,
+  "grind": "Coarse",
+  "source": "ICB expert recipes: Tetsu Kasuya (adapted)",
+  "stages": [
+    {
+      "type": "pour",
+      "target_weight": 50,
+      "instructions": "Pour to 50 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 45,
+      "target_weight": 120,
+      "instructions": "Pour to 120 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 90,
+      "target_weight": 180,
+      "instructions": "Pour to 180 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 135,
+      "target_weight": 240,
+      "instructions": "Pour to 240 g"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 180,
+      "target_weight": 300,
+      "instructions": "Pour to 300 g"
+    },
+    {
+      "type": "drawdown",
+      "duration": 30,
+      "instructions": "Let it drain, then remove the dripper"
+    }
+  ]
+}

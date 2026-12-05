@@ -1,0 +1,29 @@
+{
+  "name": "Hoffmann ultimate",
+  "brewer": "French Press",
+  "dose": 30,
+  "target_water": 500,
+  "temperature": 95,
+  "grind": "Coarse",
+  "source": "ICB expert recipes: James Hoffmann (by)",
+  "stages": [
+    {
+      "type": "pour",
+      "target_weight": 500,
+      "instructions": "Pour all 500 g"
+    },
+    {
+      "type": "action",
+      "start": "at_time",
+      "start_at": 240,
+      "instructions": "Stir the crust, scoop off the foam, then leave it"
+    },
+    {
+      "type": "drawdown",
+      "start": "at_time",
+      "start_at": 720,
+      "duration": 30,
+      "instructions": "Plunger just to the surface, then pour gently"
+    }
+  ]
+}

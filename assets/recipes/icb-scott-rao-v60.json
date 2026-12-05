@@ -1,0 +1,44 @@
+{
+  "name": "Scott Rao",
+  "brewer": "Hario V60",
+  "dose": 22,
+  "target_water": 330,
+  "temperature": 93,
+  "grind": "Medium-fine",
+  "prepare": "Make a small well in the middle of the grounds.",
+  "source": "ICB expert recipes: Scott Rao (adapted)",
+  "stages": [
+    {
+      "type": "bloom",
+      "target_weight": 60,
+      "instructions": "Pour 60 g, then spin the bloom hard"
+    },
+    {
+      "type": "pour",
+      "start": "at_time",
+      "start_at": 40,
+      "target_weight": 200,
+      "instructions": "Pour to 200 g"
+    },
+    {
+      "type": "action",
+      "start": "at_time",
+      "start_at": 60,
+      "instructions": "A very gentle spin, under a second"
+    },
+    {
+      "type": "pour",
+      "target_weight": 330,
+      "instructions": "When 70 % drained (about 1:20), pour to 330 g"
+    },
+    {
+      "type": "action",
+      "instructions": "Another very gentle spin"
+    },
+    {
+      "type": "drawdown",
+      "duration": 35,
+      "instructions": "Let it drain; done around 2:15"
+    }
+  ]
+}
