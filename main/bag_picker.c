@@ -129,7 +129,7 @@ static void draw(void)
     lv_obj_clean(list);
     row(0,"No bag / generic coffee","Brew without choosing a bag");
     for(int i=0;i<visible.list.count;++i){
-        const bag_t *b=&visible.list.items[i];char sub[260],w[16]="",d[32]="";
+        const bag_t *b=&visible.list.items[i];char sub[260],w[24]="",d[40]="";
         if(b->remaining_g>=0)snprintf(w,sizeof(w),"  %d g left",b->remaining_g);
         if(b->roast_date[0])snprintf(d,sizeof(d),"  roasted %s",b->roast_date);
         snprintf(sub,sizeof(sub),"%s%s%s",b->roaster,d,w);
