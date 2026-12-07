@@ -1,4 +1,5 @@
 #include "icb_account.h"
+#include "bag_picker.h"
 #include "brand.h"
 #include "brew_ui.h"
 #include "esp_http_client.h"
@@ -124,6 +125,7 @@ static void clear_local(void)
         return;
     }
     memset(token,0,sizeof(token));
+    bag_picker_wipe();
     publish(SIGNED_OUT,"Not linked to ICB",NULL,0);
 }
 static void check_session(bool pairing)

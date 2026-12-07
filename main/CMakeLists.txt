@@ -1,4 +1,4 @@
-idf_component_register(SRCS "ascii_fold.c" "assets.c" "audio.c" "battery.c" "brand.c" "brew.c" "brew_ui.c" "brew_records.c" "brewer_visuals.c" "clock.c" "connect_ui.c" "coffee_collection.c" "icb_account.c" "display_ui.c"
+idf_component_register(SRCS "ascii_fold.c" "bag_picker.c" "bags.c" "assets.c" "audio.c" "battery.c" "brand.c" "brew.c" "brew_ui.c" "brew_records.c" "brewer_visuals.c" "clock.c" "connect_ui.c" "coffee_collection.c" "icb_account.c" "display_ui.c"
                             "fonts/icb_clock_180.c" "fonts/icb_title_36.c" "fonts/icb_ui_48.c" "fonts/icb_ui_28.c" "fonts/icb_small_20.c"
                             "flow.c" "push.c" "recipe_json.c" "recipe_store.c" "recipes.c" "scale.c" "network_test.c" "main.c" "sd_test.c"
                        INCLUDE_DIRS "."
