@@ -26,6 +26,7 @@
 #include <dirent.h>
 #include <strings.h>
 #include <time.h>
+#include "bag_picker.h"
 #include "brew_ui.h"
 #include "coffee_collection.h"
 #include "brew_records.h"
@@ -211,6 +212,7 @@ static void display_test(void)
     lv_timer_create(rotate_hero,12000,NULL);
     brew_ui_build(home);
     coffee_collection_build(home);
+    bag_picker_build();
     display_ui_build(settings, home);
     brew_ui_build_settings(settings);
     connect_ui_build(settings);

@@ -9,6 +9,7 @@
 #include "audio.h"
 #include "brand.h"
 #include "brew.h"
+#include "bag_picker.h"
 #include "brew_records.h"
 #include "brewer_visuals.h"
 #include "recipe_store.h"
@@ -31,7 +32,7 @@ static bool unsaved, saving;
 static void open_rating(void);
 static void open_history(lv_event_t *e);
 static lv_obj_t *cancel, *progress, *stage_count, *metric_caption, *recipe_caption;
-static lv_obj_t *ready, *setup_values[4], *setup_error, *ready_scale;
+static lv_obj_t *ready, *setup_values[4], *setup_error, *ready_scale, *bag_button;
 static const recipe_t *original;
 static recipe_t adjusted;
 static float dose_value, water_value, temp_value;
@@ -260,6 +261,13 @@ static void start_clicked(lv_event_t *e)
     lv_label_set_text(recipe_caption,adjusted.name);
     render(&s);lv_screen_load(screen);
 }
+static void bag_changed(void)
+{
+    if(!bag_button)return;
+    lv_obj_t *l=lv_obj_get_child(bag_button,0);
+    lv_label_set_long_mode(l,LV_LABEL_LONG_DOT);lv_obj_set_width(l,120);lv_label_set_text(l,bag_picker_label());
+}
+static void choose_bag(lv_event_t *e){(void)e;bag_picker_open(ready,bag_changed);}
 static void open_ready(lv_event_t *e)
 {
     (void)e;
@@ -268,6 +276,7 @@ static void open_ready(lv_event_t *e)
     lv_obj_clean(ready);
     fixed_button(ready,20,36,136,54,"Back",go_to,summary,true);
     fixed_text(ready,172,40,456,48,&icb_title_36,"Prepare your brew");
+    bag_button=fixed_button(ready,640,36,140,54,"",choose_bag,NULL,true);bag_changed();
     char buf[160];
     snprintf(buf,sizeof(buf),"%.1f g coffee  /  %.0f g water  /  %.0f C",(double)adjusted.dose,(double)adjusted.target_water,(double)adjusted.temperature);
     fixed_text(ready,24,104,752,34,&icb_ui_28,buf);
@@ -281,6 +290,7 @@ static void open_ready(lv_event_t *e)
 static void recipe_clicked(lv_event_t *e)
 {
     original=lv_event_get_user_data(e);
+    bag_picker_clear(); // a bag is chosen explicitly for each brew
     dose_value=original->dose;water_value=original->target_water;temp_value=original->temperature;
     lv_obj_clean(summary);
     fixed_button(summary,20,36,136,54,"Back",go_to,recipes,true);
