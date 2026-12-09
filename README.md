@@ -21,8 +21,9 @@ This is the ICB build: ICB brand fonts (Gambetta, Ranade), brewer pictures, scre
 | Scale | Status |
 | --- | --- |
 | **Felicita Parallel** | Prototype hardware-tested; public firmware still in developer preview |
-| BOOKOO Mini and Ultra, Decent / Half Decent | **Planned — not supported yet** |
-| Acaia Lunar / Pearl / Pyxis, DiFluid Microbalance, Timemore DOT / Basic 4, Varia AKU | **Research — not supported yet** |
+| BOOKOO Mini and Ultra, Timemore DOT (and reportedly Basic 3), older Timemore "Timemore Scale" models | **Decoder only — not supported yet** (untested; the Console does not connect to them) |
+| Decent / Half Decent | **Planned — not supported yet** |
+| Acaia Lunar / Pearl / Pyxis, DiFluid Microbalance, Varia AKU | **Research — not supported yet** |
 
 See the [full compatibility matrix and development roadmap](docs/bluetooth-scales.md) or [volunteer to test your scale](https://github.com/3lokai/icb-coffee-console/issues/9). Other BLE models must not be assumed compatible.
 
