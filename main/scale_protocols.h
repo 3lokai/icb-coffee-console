@@ -9,6 +9,7 @@ typedef enum {
     SCALE_PROTO_FELICITA,
     SCALE_PROTO_BOOKOO_MINI,
     SCALE_PROTO_BOOKOO_ULTRA,
+    SCALE_PROTO_TIMEMORE,        // classic 181D/2A9D generation only; see docs/timemore-protocol-experimental.md
 } scale_proto_kind_t;
 
 typedef struct {

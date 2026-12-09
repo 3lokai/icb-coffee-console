@@ -58,6 +58,30 @@ int main(void)
     assert(!scale_proto_decode(SCALE_PROTO_BOOKOO_MINI,frame,20,&s));
     frame[6]=0;frame[5]=0x55;crc=0;for(int i=0;i<19;i++)crc^=frame[i];frame[19]=crc;
     assert(!scale_proto_decode(SCALE_PROTO_BOOKOO_ULTRA,frame,20,&s));
-    puts("scale_protocols: Felicita recorded and BOOKOO synthetic fixture tests passed");
+    // Timemore classic. Example quoted in a source comment (provenance as capture unstated):
+    // centurius222/DeLongezzi lib/esp-arduino-ble-scales/src/scales/timemore.cpp, "10 78 08 00 00 78 08 00 00" = 216.8 g.
+    static const uint8_t tm_quoted[] = {0x10,0x78,0x08,0x00,0x00,0x78,0x08,0x00,0x00};
+    s.centigrams = 5;
+    assert(scale_proto_decode(SCALE_PROTO_TIMEMORE,tm_quoted,sizeof tm_quoted,&s));
+    assert(s.centigrams==21680 && s.battery_pct==-1 && strcmp(s.unit,"g")==0 && !s.has_flow && s.elapsed_ms==0);
+    // SYNTHETIC packets built from the documented layout (int32 LE, 0.1 g units).
+    uint8_t tm[9] = {0x10,0,0,0,0,0,0,0,0};
+    assert(scale_proto_decode(SCALE_PROTO_TIMEMORE,tm,9,&s) && s.centigrams==0);
+    tm[1]=0xCE;tm[2]=0xFF;tm[3]=0xFF;tm[4]=0xFF; // -50 -> -5.0 g
+    assert(scale_proto_decode(SCALE_PROTO_TIMEMORE,tm,9,&s) && s.centigrams==-500);
+    s.centigrams=975;
+    assert(!scale_proto_decode(SCALE_PROTO_TIMEMORE,tm,8,&s) && s.centigrams==975);
+    assert(!scale_proto_decode(SCALE_PROTO_TIMEMORE,tm,5,&s));
+    tm[0]=0x11;
+    assert(!scale_proto_decode(SCALE_PROTO_TIMEMORE,tm,9,&s) && s.centigrams==975);
+    tm[0]=0x10;tm[1]=0xFF;tm[2]=0xFF;tm[3]=0xFF;tm[4]=0x7F; // INT32_MAX
+    assert(!scale_proto_decode(SCALE_PROTO_TIMEMORE,tm,9,&s) && s.centigrams==975);
+    assert(!scale_proto_decode(SCALE_PROTO_TIMEMORE,zero,sizeof zero,&s));
+    assert(!scale_proto_decode(SCALE_PROTO_FELICITA,tm_quoted,sizeof tm_quoted,&s));
+    assert(!scale_proto_decode(SCALE_PROTO_BOOKOO_MINI,tm_quoted,sizeof tm_quoted,&s));
+    assert(scale_proto_tare(SCALE_PROTO_TIMEMORE,cmd,0)==0);
+    cmd[0]=0xAA;
+    assert(scale_proto_tare(SCALE_PROTO_TIMEMORE,cmd,sizeof cmd)==1 && cmd[0]==0x00);
+    puts("scale_protocols: Felicita recorded, BOOKOO and Timemore synthetic fixture tests passed");
     return 0;
 }
