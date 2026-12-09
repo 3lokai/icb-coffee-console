@@ -128,6 +128,9 @@ int main(void)
     assert(!scale_proto_decode(SCALE_PROTO_TIMEMORE_FRAMED,tb,17,&s));          // wrong length field
     memcpy(tb,tf_zero,17); tb[14]=1;
     assert(!scale_proto_decode(SCALE_PROTO_TIMEMORE_FRAMED,tb,17,&s));          // overload flag
+    memcpy(tb,tf_zero,17); tb[10]=0x03; tb[11]=0xE8; // flow 100.0 g/s: weight kept, flow dropped
+    assert(scale_proto_decode(SCALE_PROTO_TIMEMORE_FRAMED,tb,17,&s) && s.centigrams==0 && !s.has_flow);
+    s.centigrams = 975;
     memcpy(tb,tf_zero,17); tb[6]=0x7F;
     assert(!scale_proto_decode(SCALE_PROTO_TIMEMORE_FRAMED,tb,17,&s) && s.centigrams==975); // > 10 kg
     assert(!scale_proto_decode(SCALE_PROTO_TIMEMORE,tf,17,&s) && !scale_proto_decode(SCALE_PROTO_FELICITA,tf,17,&s));

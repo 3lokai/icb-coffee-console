@@ -130,8 +130,8 @@ Decoded to centigrams (`raw * 10`), unit `g`, `has_flow = true`, `elapsed_ms = t
 `battery_pct = -1`. Tare: `A5 5A 03 0D 00 00 64 D1` (8 bytes, to `0xFFF2`).
 
 Rejected, leaving the output untouched: length other than 17, wrong header/opcode/cmd/length
-field, CRC that is neither `00 00` nor correct, overload byte not 0, timer over 3599, flow beyond
-+/-999, weight beyond 10 kg.
+field, CRC that is neither `00 00` nor correct, overload byte not 0, timer over 3599, weight
+beyond 10 kg. Flow beyond +/-999 keeps the weight and sets `has_flow = false`.
 
 Deliberately not implemented: timer, unit, power off, name, factory reset, forget-device commands;
 battery notification (cmd `05`: bars, percent); read responses.

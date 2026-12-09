@@ -112,14 +112,16 @@ static bool timemore_framed_parse(const uint8_t *d, size_t n, scale_sample_t *ou
     const int32_t raw = (int32_t)(((uint32_t)d[6] << 24) | ((uint32_t)d[7] << 16) | ((uint32_t)d[8] << 8) | d[9]);
     if (raw > 100000 || raw < -100000) return false; // implausible beyond 10 kg
     const int16_t flow = (int16_t)(((uint16_t)d[10] << 8) | d[11]);
-    if (flow > 999 || flow < -999) return false;
     scale_sample_t sample = {0};
     sample.centigrams = raw * 10;
     sample.battery_pct = -1; // separate cmd 0x05 notification, not decoded here
     sample.unit[0] = 'g';    // frame carries no unit; assumes the scale is in grams
     sample.elapsed_ms = (uint32_t)timer * 1000u;
-    sample.flow_gps = (float)flow / 10.0f;
-    sample.has_flow = true;
+    // Out-of-range flow (e.g. a bump) must not invalidate an otherwise good weight frame.
+    if (flow <= 999 && flow >= -999) {
+        sample.flow_gps = (float)flow / 10.0f;
+        sample.has_flow = true;
+    }
     *out = sample;
     return true;
 }
