@@ -10,6 +10,7 @@ typedef enum {
     SCALE_PROTO_BOOKOO_MINI,
     SCALE_PROTO_BOOKOO_ULTRA,
     SCALE_PROTO_TIMEMORE,        // classic 181D/2A9D generation only; see docs/timemore-protocol-experimental.md
+    SCALE_PROTO_TIMEMORE_FRAMED, // A5 5A framed FFF0/FFF1/FFF2 generation (DOT, reportedly Basic 3); same doc
 } scale_proto_kind_t;
 
 typedef struct {
