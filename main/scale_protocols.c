@@ -67,6 +67,25 @@ static bool bookoo_parse(scale_proto_kind_t kind, const uint8_t *d, size_t n, sc
     return true;
 }
 
+// Timemore "classic" generation (advertises as "Timemore Scale"): standard Weight Scale
+// service 0x181D, notify 0x2A9D, command 553F4E49-BF21-4468-9C6C-0E4FB5B17697.
+// 9-byte notification: 10 <int32 LE ch1> <int32 LE ch2>, units of 0.1 g. Written from the
+// format facts in docs/timemore-protocol-experimental.md; no third-party code copied.
+// The 0x10 type byte and the 9-byte length come from one source only; no hardware validation.
+static bool timemore_parse(const uint8_t *d, size_t n, scale_sample_t *out)
+{
+    if (n != 9 || d[0] != 0x10) return false;
+    const int32_t raw = (int32_t)((uint32_t)d[1] | ((uint32_t)d[2] << 8) |
+                                  ((uint32_t)d[3] << 16) | ((uint32_t)d[4] << 24));
+    if (raw > 100000 || raw < -100000) return false; // implausible beyond 10 kg
+    scale_sample_t sample = {0};
+    sample.centigrams = raw * 10;
+    sample.battery_pct = -1; // not in this notification
+    sample.unit[0] = 'g';
+    *out = sample;
+    return true;
+}
+
 bool scale_proto_decode(scale_proto_kind_t kind, const uint8_t *data, size_t len, scale_sample_t *out)
 {
     if (!data || !out) return false;
@@ -74,6 +93,7 @@ bool scale_proto_decode(scale_proto_kind_t kind, const uint8_t *data, size_t len
     case SCALE_PROTO_FELICITA: return felicita_parse(data, len, out);
     case SCALE_PROTO_BOOKOO_MINI:
     case SCALE_PROTO_BOOKOO_ULTRA: return bookoo_parse(kind, data, len, out);
+    case SCALE_PROTO_TIMEMORE: return timemore_parse(data, len, out);
     default: return false; // No vendor support until a separate reviewed driver lands.
     }
 }
@@ -89,6 +109,10 @@ size_t scale_proto_tare(scale_proto_kind_t kind, uint8_t *out, size_t capacity)
         const uint8_t cmd[6] = {0x03,0x0A,0x01,0x00,0x00,0x08};
         for (size_t i = 0; i < 6; ++i) out[i] = cmd[i];
         return 6;
+    }
+    if (kind == SCALE_PROTO_TIMEMORE) {
+        out[0] = 0x00; // Tare; written (with response) to the 553F4E49... command characteristic.
+        return 1;
     }
     return 0;
 }
