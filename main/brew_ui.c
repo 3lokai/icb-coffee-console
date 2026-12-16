@@ -10,6 +10,7 @@
 #include "brand.h"
 #include "brew.h"
 #include "bag_picker.h"
+#include "bag_usage.h"
 #include "brew_records.h"
 #include "brewer_visuals.h"
 #include "recipe_store.h"
@@ -29,6 +30,10 @@ static lv_obj_t *rating_matrices[4];
 static char record_id[BREW_ID_LEN], notes[BREW_NOTES_LEN];
 static int64_t completed_at;
 static bool unsaved, saving;
+static bag_use_t use; // this brew's dose; bag_id "" without a bag
+static char use_name[121];
+static bool use_weighed, use_on;
+static lv_obj_t *use_text, *use_button;
 static void open_rating(void);
 static void open_history(lv_event_t *e);
 static lv_obj_t *cancel, *progress, *stage_count, *metric_caption, *recipe_caption;
@@ -77,6 +82,15 @@ static void on_event(brew_t *b, brew_event_t ev, void *ctx)
         memset(scores,0,sizeof(scores));
         notes[0]=0;
         unsaved=true;
+        memset(&use,0,sizeof(use));use_on=false;
+        snprintf(use.bag_id,sizeof(use.bag_id),"%s",bag_picker_id());
+        if(use.bag_id[0]){
+            bag_usage_event_id(record_id,use.event_id);
+            use.dose_g=b->dose;use.brewed_at=completed_at;
+            snprintf(use_name,sizeof(use_name),"%s",bag_picker_label());
+            use_weighed=bag_picker_weighed();
+            use_on=use_weighed&&usage_store_put(&use); // saved now: a power cut on the end screen must not lose it
+        }
     }
     if (ev == EV_COMPLETE || ev == EV_CANCELLED) {
         // The brew log on serial: a recorded trace for test/brew_test.c and a check on the graph.
@@ -350,12 +364,14 @@ static void brewer_clicked(lv_event_t *e)
         lv_obj_t *b = button(list, r->name, 490, 105, NULL);
         brand_card(b);
         lv_obj_t *name=lv_obj_get_child(b,0);lv_obj_set_width(name,440);lv_label_set_long_mode(name,LV_LABEL_LONG_DOT);
-        lv_obj_align(name, LV_ALIGN_TOP_LEFT, 10, 8);
+        lv_obj_align(name, LV_ALIGN_TOP_LEFT, 10, 0);
+        lv_obj_set_style_text_align(name, LV_TEXT_ALIGN_LEFT, 0);
         lv_obj_t *detail = lv_label_create(b);
+        lv_obj_set_style_text_font(detail, &icb_small_20, 0);
         lv_obj_set_style_text_color(detail, lv_color_hex(C_MUTED), 0);
         lv_label_set_text_fmt(detail, "%d g : %d g   %d C", (int)(r->dose + 0.5f), (int)(r->target_water + 0.5f),
                               (int)(r->temperature + 0.5f));
-        lv_obj_align(detail, LV_ALIGN_BOTTOM_LEFT, 10, -8);
+        lv_obj_align(detail, LV_ALIGN_BOTTOM_LEFT, 10, 0);
         lv_obj_add_event_cb(b, recipe_clicked, LV_EVENT_CLICKED, (void *)r);
     }
     lv_screen_load(recipes);
@@ -434,6 +450,23 @@ static void edit_notes(lv_event_t *e)
     lv_textarea_set_text(notes_input,notes);
     lv_screen_load(notes_screen);
 }
+static void refresh_use(void)
+{
+    char buf[176];
+    if(!use_weighed)snprintf(buf,sizeof(buf),"Nothing deducted: no weight set for %s in ICB",use_name);
+    else if(use_on)snprintf(buf,sizeof(buf),"Deducting %.1f g from %s",(double)use.dose_g,use_name);
+    else snprintf(buf,sizeof(buf),"Not deducting from %s",use_name);
+    lv_label_set_text(use_text,buf);
+    if(use_weighed)lv_label_set_text(lv_obj_get_child(use_button,0),use_on?"Don't deduct":"Deduct dose");
+}
+static void use_clicked(lv_event_t *e)
+{
+    (void)e;
+    if(saving||!unsaved)return;
+    if(use_on){usage_store_drop(use.event_id);use_on=false;}
+    else use_on=usage_store_put(&use);
+    refresh_use();
+}
 static void save_clicked(lv_event_t *e)
 {
     (void)e;
@@ -453,7 +486,7 @@ static void discard_held(lv_event_t *e)
 {
     (void)e;
     if(saving)return;
-    unsaved=false;
+    unsaved=false;usage_store_release();
     lv_screen_load(home);
 }
 static void record_tick(lv_timer_t *t)
@@ -468,7 +501,7 @@ static void record_tick(lv_timer_t *t)
     lv_obj_remove_state(discard_button,LV_STATE_DISABLED);
     lv_obj_remove_state(notes_button,LV_STATE_DISABLED);
     if(st==RECORD_SAVED){
-        unsaved=false;
+        unsaved=false;usage_store_release();
         open_history(NULL);
     }else set_text(save_status,"Save failed. Check SD card and retry.");
 }
@@ -482,8 +515,9 @@ static void open_rating(void)
     lv_label_set_text(detail,buf);
     const char *names[]={"Overall","Sweetness","Acidity","Body"};
     static const char *const map[]={"-","1","2","3","4","5",""};
+    bool bag=use.bag_id[0];int step=bag?50:60; // rows move up to make room for the bag line
     for(int i=0;i<4;++i){
-        lv_obj_t *l=fixed_text(rating_screen,24,125+i*60,210,36,&icb_ui_28,"");
+        lv_obj_t *l=fixed_text(rating_screen,24,(bag?118:125)+i*step,210,36,&icb_ui_28,"");
         lv_obj_set_style_text_align(l,LV_TEXT_ALIGN_LEFT,0);
         lv_label_set_text(l,names[i]);
         lv_obj_t *m=lv_buttonmatrix_create(rating_screen);
@@ -492,8 +526,8 @@ static void open_rating(void)
         lv_buttonmatrix_set_button_ctrl_all(m,LV_BUTTONMATRIX_CTRL_CHECKABLE);
         lv_buttonmatrix_set_one_checked(m,true);
         lv_buttonmatrix_set_button_ctrl(m,scores[i],LV_BUTTONMATRIX_CTRL_CHECKED);
-        lv_obj_set_size(m,510,54);
-        lv_obj_set_pos(m,266,116+i*60);
+        lv_obj_set_size(m,510,step-6);
+        lv_obj_set_pos(m,266,(bag?112:116)+i*step);
         lv_obj_set_style_pad_all(m,0,0);
         lv_obj_set_style_pad_gap(m,3,0);
         lv_obj_set_style_text_font(m,&icb_ui_28,LV_PART_ITEMS);
@@ -502,7 +536,13 @@ static void open_rating(void)
         lv_obj_set_style_text_color(m,lv_color_hex(C_GROUND),LV_PART_ITEMS|LV_STATE_CHECKED);
         lv_obj_add_event_cb(m,rating_changed,LV_EVENT_VALUE_CHANGED,(void *)(uintptr_t)i);
     }
-    save_status=fixed_text(rating_screen,24,360,752,30,&icb_small_20,"");
+    if(bag){
+        use_text=fixed_text(rating_screen,24,328,use_weighed?540:752,30,&icb_small_20,"");
+        lv_label_set_long_mode(use_text,LV_LABEL_LONG_DOT);lv_obj_set_style_text_align(use_text,LV_TEXT_ALIGN_LEFT,0);
+        if(use_weighed)use_button=fixed_button(rating_screen,580,314,196,52,"",use_clicked,NULL,true);
+        refresh_use();
+    }
+    save_status=fixed_text(rating_screen,24,bag?370:360,752,bag?26:30,&icb_small_20,"");
     lv_label_set_text(save_status,"Ratings optional. '-' means not rated.");
     notes_button=button(rating_screen,"Notes",175,64,NULL);
     brand_outline(notes_button);

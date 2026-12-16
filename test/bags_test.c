@@ -50,6 +50,18 @@ int main(void)
     assert(!strcmp(c.items[1].roast_date, "2026-11-28") && c.items[2].remaining_g == -1);
     assert(!bags_cache_load(buf, fp2, &c, etag));
     assert(!bags_cache_load("garbage", fp, &c, etag));
+    // freezer view and the line under a bag's name
+    static const char *frozen = "{\"items\":[{\"bag_id\":\"" A "\",\"name\":\"Kaapi\",\"roaster\":\"R\",\"storage_location\":\"freezer\",\"freshness\":\"frozen\",\"remaining_g\":0}],\"next_cursor\":null}";
+    char line[200], tiny[8];
+    assert(bags_interpret(200, frozen, &l) == BAGS_OK && !strcmp(l.items[0].storage, "freezer"));
+    bags_subline(&l.items[0], line, sizeof line);
+    assert(!strcmp(line, "R | Unopened"));
+    assert(bags_interpret(200, normal, &l) == BAGS_OK && l.items[0].storage[0] == 0);
+    bags_subline(&l.items[0], line, sizeof line);
+    assert(!strcmp(line, "Blue Tokai | Opened | At its best | roasted 2026-11-20 | 180 g left"));
+    bags_subline(&l.items[0], tiny, sizeof tiny);
+    assert(strlen(tiny) == 7);
+    assert(bags_cache_dump(&l, fp, "e", buf, sizeof buf) > 0 && bags_cache_load(buf, fp, &c, etag) && !strcmp(c.items[0].freshness, "peak"));
     puts("bags_test ok");
     return 0;
 }

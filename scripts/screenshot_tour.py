@@ -3,7 +3,7 @@
 
 Drives the device with push.py tap/screenshot. Runs a no-scale Hario Neo / Two-pour brew and
 discards it at the end, so nothing is saved. `screenshot_tour.py settings` redoes only
-the Settings screens, starting from Home. Tap positions match the layout as of 2026-11-23;
+the Settings screens, starting from Home. Tap positions match the layout as of 2026-12-16;
 if a screen moves, fix its coordinates here. Needs Pillow (to spot the Done button).
 """
 import subprocess
@@ -67,9 +67,10 @@ def main():
     shot("00-home")
     # Guided brew, no scale: every stage, then rating and notes, then discard.
     tap(200, 262); shot("01-brewers")
-    tap(135, 200); shot("02-recipe")
+    tap(380, 200); shot("02-recipe")        # Hario Neo, second in the default order
     tap(515, 160); shot("03-setup")
     tap(400, 432); shot("04-prepare")
+    tap(710, 63); wait(4); shot("04b-bag-picker"); tap(88, 63)
     tap(400, 432); wait(3); shot("05-brew-bloom")
     tap(685, 432); wait(3); shot("06-brew-wait")
     until_primary(); shot("07-brew-pour")
@@ -85,12 +86,13 @@ def main():
     tap(708, 66)                             # notes Done
     tap(400, 430, 1500)                      # Hold to discard
     # Coffees
-    tap(200, 334); wait(3); shot("14-coffees-mine")
-    tap(373, 127); type_text("ethiopia"); shot("15-coffee-search")
+    tap(200, 334); wait(4); shot("14-coffees-shelf")
+    tap(304, 127); wait(4); shot("14b-coffees-freezer")
+    tap(508, 127); type_text("ethiopia"); shot("15-coffee-search")
     tap(697, 63); wait(4); shot("16-coffee-results")
     tap(88, 63)
     settings()
-    wait(135); shot("26-screensaver")        # Display > Screensaver is 2 min on this device
+    wait(315); shot("26-screensaver")        # Display > Screensaver default: 5 min
 
 
 def settings():

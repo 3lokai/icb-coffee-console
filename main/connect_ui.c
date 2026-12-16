@@ -87,7 +87,7 @@ static void refresh(lv_timer_t *t)
                                                       : "Not paired: the first Felicita found pairs");
         lv_obj_set_state(forget, LV_STATE_DISABLED, !sc.remembered);
     }
-    if (s != nets || !scanning) return;
+    if (!scanning) return; // collected even after Back: reconnecting waits for it
     int n = network_scan_results(found, NETS_MAX);
     if (n < 0) return;
     scanning = false;
@@ -130,7 +130,12 @@ static void open_nets(lv_event_t *e)
 static void join(const char *password)
 {
     esp_err_t err = network_join(chosen, password);
-    if (err != ESP_OK) ESP_LOGE(TAG, "Join: %s", esp_err_to_name(err));
+    if (err != ESP_OK) { // stay on this screen and say so
+        ESP_LOGE(TAG, "Join: %s", esp_err_to_name(err));
+        lv_label_set_text(net_status, "Could not save that network; try again");
+        lv_label_set_text(pass_title, "Not saved; tap Join again");
+        return;
+    }
     lv_screen_load(conn); // its Wi-Fi line shows connecting, then the address or a failure
 }
 

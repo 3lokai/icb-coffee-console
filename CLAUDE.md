@@ -43,6 +43,7 @@ the boot log for which version actually started.
 cc -std=c11 -Wall -Imain test/brew_test.c main/brew.c main/recipes.c main/flow.c -lm -o /tmp/brew_test && /tmp/brew_test
 cc -std=c11 -Wall -Imain test/battery_test.c main/battery.c -o /tmp/battery_test && /tmp/battery_test
 cc -std=c11 -Wall -Imain test/flow_test.c main/flow.c -lm -o /tmp/flow_test && /tmp/flow_test
+cc -std=gnu11 -Wall -Wextra -Imain test/bag_usage_test.c main/bag_usage.c -o /tmp/bag_usage_test && /tmp/bag_usage_test
 cc -std=c11 -Wall -Imain test/ascii_fold_test.c main/ascii_fold.c -o /tmp/ascii_test && /tmp/ascii_test
 cc -std=c11 -Wall -Wextra -Werror -Imain test/scale_protocols_test.c main/scale_protocols.c -o /tmp/scale_protocols_test && /tmp/scale_protocols_test
 cc -std=c11 -Wall -Imain -Imanaged_components/espressif__cjson/cJSON test/recipe_json_test.c main/recipe_json.c main/brew.c managed_components/espressif__cjson/cJSON/cJSON.c -lm -o /tmp/recipe_json_test && /tmp/recipe_json_test

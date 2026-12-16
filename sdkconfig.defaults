@@ -52,3 +52,6 @@ CONFIG_LV_USE_SNAPSHOT=y
 # Plain malloc goes to PSRAM first; drivers, DMA and task stacks still ask for internal RAM explicitly.
 CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0
+
+# main/network_test.c saves known networks (NVS) and the board clock (I2C) from event handlers.
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=4096
