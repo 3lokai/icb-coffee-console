@@ -26,3 +26,7 @@ idf.py -p PORT flash monitor
 4. Exit monitor with Ctrl+]. Confirm display, touch, audio, SD, Wi-Fi and scale in Settings. Follow the hardware checklist.
 
 For recovery use the [official Waveshare repository](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4.3C). No tested prebuilt firmware yet. CI artifacts, if available, are untested development binaries. A default build has no Wi-Fi update server; USB is the recovery path. If new firmware fails to start, the bootloader returns to the previous one. RTC uses IST by default; timezone selection pending.
+
+## Wi-Fi behaviour
+
+The Console remembers the last four networks that worked. When it can't get online it keeps trying every 20 seconds, moving through the remembered networks, and Settings > Connections says why the last attempt failed. Choosing a network pauses those attempts. 2.4 GHz only; networks with a sign-in page or a username aren't supported. Pending: not yet checked on hardware.

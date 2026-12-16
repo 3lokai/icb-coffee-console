@@ -8,6 +8,8 @@ typedef struct {
     char id[37], name[121], roaster[81], roast_date[11]; // roast_date "" when unknown
     int remaining_g;                                     // -1 when unknown
     bool opened;
+    char freshness[12]; // resting | peak | past_peak | frozen | unknown; "" when absent
+    char storage[8];    // shelf | freezer; "" from a server without the freezer view
 } bag_t;
 typedef struct { int count; bool more; bag_t items[BAGS_MAX]; } bag_list_t;
 
@@ -21,3 +23,5 @@ void bags_fingerprint(const char *token, char out[9]);
 size_t bags_cache_dump(const bag_list_t *l, const char fp[9], const char *etag, char *buf, size_t cap);
 // Parse a cache file. False if malformed or bound to another owner; etag is "" if absent.
 bool bags_cache_load(const char *json, const char fp[9], bag_list_t *out, char etag[81]);
+// "Roaster | Opened | At its best | roasted 2026-11-20 | 180 g left", in the mobile app's words; unknown parts are left out.
+void bags_subline(const bag_t *b, char *out, size_t cap);

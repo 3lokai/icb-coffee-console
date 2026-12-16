@@ -27,6 +27,7 @@
 #include <strings.h>
 #include <time.h>
 #include "bag_picker.h"
+#include "bag_usage.h"
 #include "brew_ui.h"
 #include "coffee_collection.h"
 #include "brew_records.h"
@@ -152,7 +153,7 @@ static void home_update(lv_timer_t *t)
     const char *status=s.live?"Scale connected":"No scale - manual pours";
     if(strcmp(lv_label_get_text(quick_status),status))lv_label_set_text(quick_status,status);
     char clock[96],wifi[96];network_test_status(wifi,sizeof(wifi),clock,sizeof(clock));
-    if(clock_valid()||strstr(clock," IST")){time_t now=time(NULL);struct tm tm;if(localtime_r(&now,&tm))strftime(clock,sizeof(clock),"%H:%M  |  %a, %d %b",&tm);}
+    if(clock_valid()||strstr(clock," IST")){time_t now=time(NULL);struct tm tm;if(localtime_r(&now,&tm))strftime(clock,sizeof(clock),display_ui_clock_12h()?"%I:%M %p  |  %a, %d %b":"%H:%M  |  %a, %d %b",&tm);}
     else snprintf(clock,sizeof(clock),"Coffee Console");
     if(strcmp(lv_label_get_text(hero_clock),clock))lv_label_set_text(hero_clock,clock);
 }
@@ -174,6 +175,7 @@ static void display_test(void)
     sd_result = sd_test_mount_inspect();
     recipes_load();
     brew_records_start();
+    usage_store_start();
     brewer_visuals_load();
     ESP_ERROR_CHECK(bsp_display_lock(1000));
     brand_theme_apply(); // before any object: the theme styles objects as they're created

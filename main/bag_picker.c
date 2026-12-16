@@ -26,6 +26,7 @@ static void (*changed_cb)(void);
 static result_t visible;
 static bool busy, ready;
 static char sel_id[37], sel_name[121];
+static bool sel_weighed;
 static char *body; // worker only
 static size_t used;
 static bool overflow;
@@ -99,6 +100,7 @@ static void worker(void *arg)
     while(xQueueReceive(jobs,&j,portMAX_DELAY)==pdTRUE){run_job(&r);xQueueOverwrite(results,&r);}
 }
 const char *bag_picker_id(void){return sel_id;}
+bool bag_picker_weighed(void){return sel_weighed;}
 const char *bag_picker_label(void){return sel_id[0]?sel_name:"No bag";}
 void bag_picker_clear(void){sel_id[0]=sel_name[0]=0;}
 static void leave(void){if(changed_cb)changed_cb();lv_screen_load(back_screen);}
@@ -106,7 +108,7 @@ static void picked(lv_event_t *e)
 {
     int i=(int)(intptr_t)lv_event_get_user_data(e);
     if(i==0)bag_picker_clear();
-    else if(i<=visible.list.count){const bag_t *b=&visible.list.items[i-1];snprintf(sel_id,sizeof(sel_id),"%s",b->id);snprintf(sel_name,sizeof(sel_name),"%s",b->name);}
+    else if(i<=visible.list.count){const bag_t *b=&visible.list.items[i-1];snprintf(sel_id,sizeof(sel_id),"%s",b->id);snprintf(sel_name,sizeof(sel_name),"%s",b->name);sel_weighed=b->remaining_g>0;}
     else return;
     leave();
 }
@@ -122,17 +124,15 @@ static void row(int i,const char *title,const char *sub)
     lv_obj_set_style_bg_color(r,lv_color_hex(C_SURFACE),0);lv_obj_set_style_bg_opa(r,LV_OPA_COVER,0);
     lv_obj_set_style_radius(r,10,0);lv_obj_remove_flag(r,LV_OBJ_FLAG_SCROLLABLE);lv_obj_add_flag(r,LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(r,picked,LV_EVENT_CLICKED,(void *)(intptr_t)i);
-    label(r,12,8,712,32,&icb_ui_28,title);label(r,12,43,712,28,&icb_small_20,sub);
+    label(r,12,6,712,36,&icb_ui_28,title);label(r,12,43,712,28,&icb_small_20,sub);
 }
 static void draw(void)
 {
     lv_obj_clean(list);
     row(0,"No bag / generic coffee","Brew without choosing a bag");
     for(int i=0;i<visible.list.count;++i){
-        const bag_t *b=&visible.list.items[i];char sub[260],w[24]="",d[40]="";
-        if(b->remaining_g>=0)snprintf(w,sizeof(w),"  %d g left",b->remaining_g);
-        if(b->roast_date[0])snprintf(d,sizeof(d),"  roasted %s",b->roast_date);
-        snprintf(sub,sizeof(sub),"%s%s%s",b->roaster,d,w);
+        const bag_t *b=&visible.list.items[i];char sub[200];
+        bags_subline(b,sub,sizeof(sub));
         row(i+1,b->name,sub);
     }
 }

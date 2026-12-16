@@ -243,8 +243,8 @@ static void start_scan(void)
     params.passive = 0;
     params.filter_duplicates = 0; // Keep RSSI updates flowing.
     int rc = ble_gap_disc(own_addr_type, BLE_HS_FOREVER, &params, gap_event, NULL);
-    scanning = rc == 0;
-    if (rc == 0) ESP_LOGI(TAG, "Scanning for %s", has_remembered ? "remembered scale" : "any Felicita");
+    scanning = rc == 0 || rc == BLE_HS_EALREADY;
+    if (scanning) ESP_LOGI(TAG, "Scanning for %s", has_remembered ? "remembered scale" : "any Felicita");
     else ESP_LOGE(TAG, "Scan start failed: %d", rc);
 }
 
@@ -362,6 +362,9 @@ void scale_status(char *out, size_t size)
         int rc = ble_gap_terminate(h, BLE_ERR_REM_USER_CONN_TERM);
         ESP_LOGW(TAG, "No data for %llds while connected; dropping link: rc=%d", (long long)(quiet_us / 1000000), rc);
     }
+
+    // A scan that failed to start has no event to restart it.
+    if (conn == BLE_HS_CONN_HANDLE_NONE && !scanning && !idle && ble_hs_synced() && !ble_gap_conn_active()) start_scan();
 
     if (conn != BLE_HS_CONN_HANDLE_NONE) {
         if (subscribed) ESP_LOGI(TAG, "Weight %s%d.%02d %s, %.1f frames/s",

@@ -39,6 +39,7 @@ static uint8_t saver_idx = 3, off_idx = 1; // 5 min, then 15 min
 static uint8_t brightness = DISPLAY_BRIGHTNESS;
 static lv_obj_t *bright_slider, *volume_slider, *hours_matrix;
 static bool clock_12h;
+bool display_ui_clock_12h(void) { return clock_12h; }
 static const char *const hours_map[] = {"24-hour", "12-hour", ""};
 
 typedef enum { AWAKE, SAVER, DARK } state_t;

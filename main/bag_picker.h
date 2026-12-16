@@ -9,6 +9,8 @@ void bag_picker_open(lv_obj_t *back, void (*changed)(void));
 const char *bag_picker_id(void);
 // Short label for buttons: bag name or "No bag".
 const char *bag_picker_label(void);
+// ICB knows how much is left in the selected bag, so a dose can come off it.
+bool bag_picker_weighed(void);
 void bag_picker_clear(void);
 // Delete the SD cache (sign out, revoke, unlink). Safe from any task.
 void bag_picker_wipe(void);

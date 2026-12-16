@@ -26,6 +26,8 @@ static void parse_items(const cJSON *arr, bag_list_t *out)
         text(b->name, sizeof b->name, cJSON_GetObjectItemCaseSensitive(v, "name"));
         text(b->roaster, sizeof b->roaster, cJSON_GetObjectItemCaseSensitive(v, "roaster"));
         text(b->roast_date, sizeof b->roast_date, cJSON_GetObjectItemCaseSensitive(v, "roast_date"));
+        text(b->freshness, sizeof b->freshness, cJSON_GetObjectItemCaseSensitive(v, "freshness"));
+        text(b->storage, sizeof b->storage, cJSON_GetObjectItemCaseSensitive(v, "storage_location"));
         b->remaining_g = cJSON_IsNumber(g) && g->valuedouble >= 0 && g->valuedouble <= 100000 ? (int)g->valuedouble : -1;
         b->opened = cJSON_IsTrue(o);
         if (uuid_ok(b->id) && b->name[0]) ++out->count;
@@ -70,6 +72,7 @@ size_t bags_cache_dump(const bag_list_t *l, const char fp[9], const char *etag, 
         if (b->roast_date[0]) cJSON_AddStringToObject(o, "roast_date", b->roast_date);
         if (b->remaining_g >= 0) cJSON_AddNumberToObject(o, "remaining_g", b->remaining_g);
         cJSON_AddBoolToObject(o, "opened", b->opened);
+        if (b->freshness[0]) cJSON_AddStringToObject(o, "freshness", b->freshness);
         cJSON_AddItemToArray(arr, o);
     }
     char *s = cJSON_PrintUnformatted(root);
@@ -94,4 +97,20 @@ bool bags_cache_load(const char *json, const char fp[9], bag_list_t *out, char e
     }
     cJSON_Delete(root);
     return ok;
+}
+void bags_subline(const bag_t *b, char *out, size_t cap)
+{
+    const char *fresh = !strcmp(b->freshness, "resting") ? "Resting" : !strcmp(b->freshness, "peak") ? "At its best"
+                      : !strcmp(b->freshness, "past_peak") ? "Past its best" : "";
+    char date[24] = "", left[24] = "";
+    if (b->roast_date[0]) snprintf(date, sizeof date, "roasted %s", b->roast_date);
+    if (b->remaining_g > 0) snprintf(left, sizeof left, "%d g left", b->remaining_g);
+    const char *parts[] = {b->roaster, b->opened ? "Opened" : "Unopened", fresh, date, left};
+    size_t n = 0;
+    if (cap) out[0] = 0;
+    for (size_t i = 0; i < sizeof parts / sizeof *parts; ++i) {
+        if (!parts[i][0] || n >= cap) continue;
+        int w = snprintf(out + n, cap - n, "%s%s", n ? " | " : "", parts[i]);
+        n += w > 0 ? (size_t)w : 0;
+    }
 }

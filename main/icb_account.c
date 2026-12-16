@@ -1,5 +1,6 @@
 #include "icb_account.h"
 #include "bag_picker.h"
+#include "bag_usage.h"
 #include "brand.h"
 #include "brew_ui.h"
 #include "esp_http_client.h"
@@ -154,9 +155,16 @@ static void check_session(bool pairing)
     }else publish(OFFLINE,"Unexpected ICB response. Check again.",NULL,0);
     cJSON_Delete(root);
 }
+static bool have_ip(void)
+{
+    esp_netif_ip_info_t ip;
+    esp_netif_t *n=esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    return n&&esp_netif_get_ip_info(n,&ip)==ESP_OK&&ip.ip.addr;
+}
 static void begin_pair(void)
 {
     if(token[0]){publish(ERROR_STATE,"Sign out of the previous session first.",NULL,0);return;}
+    if(!have_ip()){publish(SIGNED_OUT,"Connect to Wi-Fi first, then try again.",NULL,0);return;}
     publish(STARTING,"Connecting to ICB...",NULL,0);
     random_hex(token);
     // Save the pending token before sending, so a reboot after browser approval can recover.
@@ -174,7 +182,7 @@ static void begin_pair(void)
         publish(WAITING,"Scan and approve on your phone",code->valuestring,now_ms()+ttl->valueint*1000LL);
     }else{
         // Do not erase an uncertain token: sign out explicitly or check it.
-        publish(ERROR_STATE,"Pairing unavailable. Check Wi-Fi or sign out to retry.",NULL,0);
+        publish(ERROR_STATE,"Could not reach ICB. Checking again within a minute.",NULL,0);
     }
     cJSON_Delete(root);
 }
@@ -188,11 +196,16 @@ static void unlink_account(void)
     if(http==200||http==401||http==404)clear_local();
     else publish(OFFLINE,"Could not revoke online. Retry when connected.",NULL,0);
 }
-static bool have_ip(void)
+// One waiting dose at a time. Returns ms until the next try.
+static int send_usage(void)
 {
-    esp_netif_ip_info_t ip;
-    esp_netif_t *n=esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
-    return n&&esp_netif_get_ip_info(n,&ip)==ESP_OK&&ip.ip.addr;
+    bag_use_t u;
+    if(!usage_store_next(&u))return 0;
+    char body[256];response_t r;
+    int http=bag_usage_body(&u,body,sizeof(body))?request(API "/brews",HTTP_METHOD_POST,body,true,&r):400;
+    if(!bag_usage_settled(http))return 60000;
+    usage_store_drop(u.event_id);
+    return 0;
 }
 static void worker(void *arg)
 {
@@ -203,7 +216,7 @@ static void worker(void *arg)
     for(int i=0;i<40&&!have_ip();++i)vTaskDelay(pdMS_TO_TICKS(500));
     if(token[0])check_session(false);
     else publish(SIGNED_OUT,"Not linked to ICB",NULL,0);
-    int64_t last_check=now_ms();
+    int64_t last_check=now_ms(),next_usage=0;
     for(;;){
         command_t cmd;
         if(xQueueReceive(commands,&cmd,pdMS_TO_TICKS(1000))==pdTRUE){
@@ -219,9 +232,10 @@ static void worker(void *arg)
             if(snapshot().state==OFFLINE)publish(OFFLINE,"Pairing expired or offline. Check or sign out.",NULL,0);
         }else if(v.state==WAITING&&now_ms()-last_check>=5000){
             check_session(true);last_check=now_ms();
-        }else if((v.state==LINKED||v.state==OFFLINE)&&token[0]&&now_ms()-last_check>=60000){
+        }else if((v.state==LINKED||v.state==OFFLINE||v.state==ERROR_STATE)&&token[0]&&now_ms()-last_check>=60000){
             check_session(false);last_check=now_ms();
         }
+        if(snapshot().state==LINKED&&!brew_ui_busy()&&now_ms()>=next_usage)next_usage=now_ms()+send_usage();
     }
 }
 static void send_command(lv_event_t *e)
