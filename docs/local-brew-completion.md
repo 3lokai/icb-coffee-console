@@ -1,5 +1,8 @@
 # Local brewing completion
 
+> **Proposed L08 amendment:** [Console experience handoff](coffee-journal-l08.md) follows the [canonical platform specification](https://github.com/3lokai/icb-platform/pull/123). Existing scope remains until approved.
+
+
 Merged into master on 2026-11-21. Builds with no warnings and passes the host tests (brew, flow, battery, recipe JSON); physical acceptance pending. On merge the notes screen got the shared ASCII keyboard (`brand_keyboard()`; lv_keyboard's symbol keys are blank in the brand fonts), and an unsaved brew only blocks firmware/restart, not the screensaver.
 
 ## Implemented
